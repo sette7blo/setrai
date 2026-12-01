@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Live workout: the first set of an exercise now starts from the progression target instead of an empty or planned load. When the load goes up, a "+2.5 kg" chip explains why and can put last time's numbers back, and the exercise shows today's target above the sets.
+
 ## [v0.11.0] — 2026-11-25
 
 - Statistics API: `trainingFrequency.thisWeekStart` gives the Monday of the current week in the profile time zone, the same key `weeklyVolume` uses, so integrations such as the Omarchy plugin can find this week's volume without their own date math.

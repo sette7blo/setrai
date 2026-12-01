@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { lastTimeSet, lastTimeText, progressionHint, topOfRepRange } from '../../src/client/workouts/live-progression.js'
+import { bottomOfRepRange, increaseText, lastTimeSet, lastTimeText, progressionHint, progressionTarget, topOfRepRange } from '../../src/client/workouts/live-progression.js'
 import type { LastPerformance } from '../../src/client/workouts/types.js'
 
 function last(sets: Array<[number, number | null, number?]>): LastPerformance {
@@ -46,4 +46,25 @@ test('no hint without a weight, a numeric target, or for timed sets', () => {
   assert.equal(progressionHint(last([[8, 80]]), 'AMRAP', 'kg'), null)
   assert.equal(progressionHint(last([[0, null, 40]]), '40', 'kg'), null)
   assert.equal(progressionHint(null, '6-8', 'kg'), null)
+})
+
+test('reads the bottom of the prescribed rep range', () => {
+  assert.equal(bottomOfRepRange('6-8'), 6)
+  assert.equal(bottomOfRepRange('10'), 10)
+  assert.equal(bottomOfRepRange('8–12'), 8)
+  assert.equal(bottomOfRepRange('AMRAP'), null)
+})
+
+test('progression target: increase starts the range again, repeat keeps last time', () => {
+  const up = progressionTarget(last([[12, 60], [12, 60]]), '8-12', 'kg')!
+  assert.deepEqual({ kind: up.kind, weightKg: up.weightKg, reps: up.reps, shown: up.shown }, { kind: 'increase', weightKg: 62.5, reps: 8, shown: 62.5 })
+  assert.match(up.reason, /every set reached 12 reps \(12, 12 at 60 kg\)/)
+  assert.equal(increaseText(up, last([[12, 60], [12, 60]]), 'kg'), '+2.5 kg')
+  const same = progressionTarget(last([[10, 60], [9, 60]]), '8-12', 'kg')!
+  assert.deepEqual({ kind: same.kind, weightKg: same.weightKg, reps: same.reps }, { kind: 'repeat', weightKg: 60, reps: 10 })
+  const pounds = progressionTarget(last([[8, 80], [8, 80]]), '6-8', 'lb')!
+  assert.equal(pounds.shown, 181)
+  assert.equal(Math.round(pounds.weightKg * 1000) / 1000, 82.1)
+  assert.equal(progressionTarget(last([[8, null]]), '6-8', 'kg'), null)
+  assert.equal(progressionTarget(last([[8, 80]]), '30s', 'kg'), null)
 })
