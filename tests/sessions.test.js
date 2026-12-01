@@ -656,6 +656,7 @@ test('a started session carries last time\'s sets for each planned exercise', ()
     const [benchPlan, rowPlan] = next.plannedExercises
     assert.deepEqual(benchPlan.lastPerformance, {
       finishedAt: '2026-11-10 10:00:00',
+      effort: null,
       sets: [
         { setNumber: 1, reps: 8, weight: 80, durationSec: null },
         { setNumber: 2, reps: 8, weight: 80, durationSec: null },
