@@ -1,7 +1,7 @@
 import { displayWeightFromKg, inputWeightToKg } from '../profile/weight-units.js'
 import { action, node, exerciseHero, instructions, numberInput, loadLabel, glyph, iconAction, labeledAction } from './live-components.js'
 import { nextSet, setCount, strengthSets, supersetNext } from './live-plan.js'
-import { effortPrompt, lastTimeLine, plannedLoadKg, targetDraft, todayTarget } from './live-progression-view.js'
+import { effortPrompt, lastTimeLine, plannedLoadKg, targetDraft, todayTarget, wantsEffort } from './live-progression-view.js'
 import type { LiveModel, LiveActions } from './live-model.js'
 
 const ARRIVAL_MS = 200
@@ -104,7 +104,7 @@ export function renderStrength(model: LiveModel, controls: LiveActions, body: HT
   }
   const add = labeledAction('plus', 'Add set', () => controls.addSet(exercise), 'live-add')
   plan.append(add)
-  if (progressionOn && !timed && number > count) plan.append(effortPrompt(model, controls, exercise))
+  if (wantsEffort(model, exercise, number > count)) plan.append(effortPrompt(model, controls, exercise))
   body.append(plan, instructions(exercise, model.openInstructions))
   if (index === model.exercises.length - 1 && number > count) {
     const notes = node('label', 'live-session-notes')

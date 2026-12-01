@@ -1,6 +1,7 @@
 import { action, countdown, labeledAction, node, paintCountdown } from './live-components.js'
 import { nextSet, setCount } from './live-plan.js'
 import type { LiveActions, LiveModel } from './live-model.js'
+import { effortPrompt, wantsEffort } from './live-progression-view.js'
 
 export function renderRest(model: LiveModel, controls: LiveActions): HTMLElement {
   const runtime = model.session.runtime ?? {}
@@ -28,12 +29,19 @@ export function renderRest(model: LiveModel, controls: LiveActions): HTMLElement
   const skip = action('Skip', () => controls.rest(null))
   skip.setAttribute('aria-label', 'Skip rest')
   buttons.append(minus, skip, plus)
-  rest.append(ring, upcoming, buttons)
+  rest.append(ring, upcoming)
+  // The rest after an exercise's last set is when its rating question is asked.
+  const finished = model.exercises[runtime.exerciseIndex ?? 0]
+  if (wantsEffort(model, finished, Boolean(finished) && nextSet(model.session, finished) > setCount(model.session, finished))) {
+    rest.append(effortPrompt(model, controls, finished))
+  }
+  rest.append(buttons)
   rest.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') { event.preventDefault(); controls.rest(null) }
     if (event.key !== 'Tab') return
-    if (event.shiftKey && document.activeElement === minus) { event.preventDefault(); plus.focus() }
-    else if (!event.shiftKey && document.activeElement === plus) { event.preventDefault(); minus.focus() }
+    const first = rest.querySelector('button') ?? minus
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); plus.focus() }
+    else if (!event.shiftKey && document.activeElement === plus) { event.preventDefault(); first.focus() }
   })
   return rest
 }

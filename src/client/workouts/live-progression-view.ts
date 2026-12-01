@@ -83,6 +83,11 @@ export function lastTimeLine(model: LiveModel, controls: LiveActions, exercise: 
 
 const EFFORTS: Array<[Effort, string]> = [['easy', 'Easy'], ['good', 'Good'], ['hard', 'Hard']]
 
+/** Whether an exercise's rating question applies: all planned sets done, loaded or rep work. */
+export function wantsEffort(model: LiveModel, exercise: ProgramExercise | undefined, complete: boolean): exercise is ProgramExercise {
+  return Boolean(exercise) && model.progressionEnabled !== false && complete && !/\d\s*(s|sec|second)/i.test(exercise!.reps)
+}
+
 // After the last planned set: an optional rating. Hard holds the load next time
 // even when every rep was hit; skipping it changes nothing.
 export function effortPrompt(model: LiveModel, controls: LiveActions, exercise: ProgramExercise): HTMLElement {
@@ -97,7 +102,13 @@ export function effortPrompt(model: LiveModel, controls: LiveActions, exercise: 
     const button = node('button', `live-effort-choice${current === value ? ' is-selected' : ''}`, text)
     button.type = 'button'
     button.setAttribute('aria-pressed', String(current === value))
-    button.addEventListener('click', () => controls.rateEffort(exercise.exerciseSlug, current === value ? null : value))
+    button.setAttribute('data-effort', value)
+    button.setAttribute('data-effort-slug', exercise.exerciseSlug)
+    button.addEventListener('click', () => {
+      controls.rateEffort(exercise.exerciseSlug, current === value ? null : value)
+      // The view re-renders; keep focus on the choice that was pressed.
+      document.querySelector<HTMLButtonElement>(`.live-effort-choice[data-effort-slug="${CSS.escape(exercise.exerciseSlug)}"][data-effort="${value}"]`)?.focus()
+    })
     choices.append(button)
   }
   group.append(label, choices)
