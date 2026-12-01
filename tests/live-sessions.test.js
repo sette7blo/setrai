@@ -75,3 +75,16 @@ test('discard removes active sessions and sets but protects completed history', 
   assert.throws(() => sessions.updateLiveState(completed.id, { exerciseIndex: 1 }), /already finished/)
   assert.throws(() => sessions.logSet(completed.id, { exerciseId: exercise.id, setNumber: 1, reps: 8 }), /already finished/)
 }))
+
+test('history delete removes completed sessions and their sets but not active ones', () => fixture(({ db, sessions, session, exercise }) => {
+  assert.throws(() => sessions.deleteCompletedSession(session.id), /Only completed sessions/)
+  assert.ok(sessions.getSession(session.id))
+  const completed = sessions.startSession({ name: 'Logged by mistake' })
+  sessions.logSet(completed.id, { exerciseId: exercise.id, setNumber: 1, reps: 8 })
+  sessions.finishSession(completed.id)
+  assert.equal(sessions.deleteCompletedSession(completed.id), true)
+  assert.equal(sessions.getSession(completed.id), null)
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM session_sets WHERE session_id = ?').get(completed.id).count, 0)
+  assert.equal(sessions.listCompletedSessions().some(item => item.id === completed.id), false)
+  assert.throws(() => sessions.deleteCompletedSession(completed.id), /not found/i)
+}))

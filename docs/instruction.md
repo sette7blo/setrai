@@ -398,7 +398,9 @@ interval, and mixed strength/EMOM plans. Goals are author-selected; focus, forma
 and equipment filters derive from exercises and blocks. My equipment uses the
 saved local equipment profile. Completed sessions appear under Progress → History; Library does not duplicate
 them. A session whose length looks wrong (under 5 minutes or over 4 hours) offers a
-duration correction when expanded in History.
+duration correction when expanded in History. An expanded completed session can be
+deleted from History after confirmation, for a workout logged by mistake; its
+sets leave statistics, records and recovery with it.
 
 ---
 
@@ -492,7 +494,7 @@ or completing the session.
 
 The header End control discards an active session after confirmation; finishing
 preserves logged work in history. Completed sessions cannot be discarded through
-the live session endpoint.
+the live session endpoint; they are deleted from History instead.
 
 Users should not need to navigate through complex forms while training.
 

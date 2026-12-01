@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import { ApiClient } from '../../src/client/shared/api/client.js'
 import {
+  deleteHistorySession,
   finishSession,
   logSessionSet,
   startProgramSession,
@@ -428,4 +429,20 @@ test('Workout loading placeholders follow each view\'s layout with the shared sk
     assert.equal(recovery[0].className, 'recovery-panel')
     for (const block of [...library[1].children, ...history[2].children, ...recovery[0].children]) assert.match(block.className, /^skeleton /)
   } finally { globalThis.document = originalDocument }
+})
+
+test('History delete sends DELETE to the completed-session endpoint', async () => {
+  const originalFetch = globalThis.fetch
+  const calls: Array<{ url: string, init?: RequestInit }> = []
+  try {
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url: String(url), init })
+      return new Response(null, { status: 204 })
+    }
+    await deleteHistorySession(12, new ApiClient())
+    assert.equal(calls[0].url, '/api/sessions/12/history')
+    assert.equal(calls[0].init?.method, 'DELETE')
+  } finally {
+    globalThis.fetch = originalFetch
+  }
 })

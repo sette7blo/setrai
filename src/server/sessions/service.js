@@ -380,6 +380,15 @@ export function createSessionService(db) {
       const removed = repository.remove(id)
       programService.removeUnusedTemporaryPrograms()
       return removed
+    },
+    // Removes a logged workout from history, e.g. one recorded by mistake.
+    // Active sessions go through discardSession from the live workout instead.
+    deleteCompletedSession(id) {
+      const session = requireSession(id)
+      if (!session.finishedAt) throw clientError('Only completed sessions can be deleted from history', 409)
+      const removed = repository.remove(id)
+      programService.removeUnusedTemporaryPrograms()
+      return removed
     }
   }
 }

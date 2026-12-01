@@ -491,7 +491,8 @@ src/server/sessions/
 - snapshot plans and bounded live-state/set-location validation in `live-state.js`;
 - additive session-plan, clock and timed-set persistence through migration 2 and
   the Session repository; `PATCH /api/sessions/:id` saves live state and `DELETE`
-  discards active sessions only.
+  discards active sessions only; `DELETE /api/sessions/:id/history` deletes a
+  completed session (and its sets) from history.
 - `GET /api/sessions` with no query returns the newest 50 sessions without
   sets (the contract the plugin and Today use). Optional query: `from` / `to`
   (`YYYY-MM-DD`, inclusive, on `started_at`; a range returns every match),

@@ -8,6 +8,7 @@ import { pageEmpty } from '../shared/page-states.js'
 import { formatVolumeKg, formatWeightFromKg } from '../profile/weight-units.js'
 import type { WeightUnit } from '../profile/types.js'
 import { durationCorrection } from './history-duration.js'
+import { historyDeleteAction } from './history-delete.js'
 import type { Session } from './types.js'
 
 export function formatSessionDate(value: string): string {
@@ -144,7 +145,7 @@ export function sessionDetail(session: Session, unit: WeightUnit = 'kg'): HTMLEl
   return detail
 }
 
-export function sessionHistoryCard(session: Session, exercises: Exercise[], unit: WeightUnit = 'kg'): HTMLElement {
+export function sessionHistoryCard(session: Session, exercises: Exercise[], unit: WeightUnit = 'kg', onDeleted?: (id: number) => void): HTMLElement {
   const card = document.createElement('details')
   card.className = `workout-card history-session-card${session.finishedAt ? '' : ' history-session-card--active'}`
   const summary = document.createElement('summary')
@@ -193,12 +194,13 @@ export function sessionHistoryCard(session: Session, exercises: Exercise[], unit
   body.className = 'workout-card-body'
   if (hasUnusualSessionDuration(session)) {
     body.append(durationCorrection(session, updated => {
-      const next = sessionHistoryCard(updated, exercises, unit) as HTMLDetailsElement
+      const next = sessionHistoryCard(updated, exercises, unit, onDeleted) as HTMLDetailsElement
       next.open = true
       card.replaceWith(next)
     }))
   }
   body.append(sessionDetail(session, unit))
+  if (session.finishedAt && onDeleted) body.append(historyDeleteAction(session, onDeleted))
   card.append(summary, body)
   card.addEventListener('toggle', () => { summary.setAttribute('aria-label', `${card.open ? 'Collapse' : 'Expand'} ${session.programName}`) })
   return card
