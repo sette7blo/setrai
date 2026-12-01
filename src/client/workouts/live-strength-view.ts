@@ -1,7 +1,7 @@
 import { displayWeightFromKg, inputWeightToKg } from '../profile/weight-units.js'
 import { action, node, exerciseHero, instructions, numberInput, loadLabel, glyph, iconAction, labeledAction } from './live-components.js'
 import { nextSet, setCount, strengthSets, supersetNext } from './live-plan.js'
-import { lastTimeLine, targetDraft, todayTarget } from './live-progression-view.js'
+import { lastTimeLine, plannedLoadKg, targetDraft, todayTarget } from './live-progression-view.js'
 import type { LiveModel, LiveActions } from './live-model.js'
 
 const ARRIVAL_MS = 200
@@ -89,7 +89,7 @@ export function renderStrength(model: LiveModel, controls: LiveActions, body: HT
       row.append(status)
     } else {
       row.append(node('strong', 'live-set-value', saved ? String(saved.durationSec ?? saved.reps) : exercise.reps),
-        node('strong', 'live-set-value', loadLabel(saved?.weight ?? exercise.weight, model.unit)))
+        node('strong', 'live-set-value', loadLabel(saved?.weight ?? plannedLoadKg(exercise, model.unit), model.unit)))
       const status = saved ? action('Done', () => controls.edit(saved.id), 'live-set-status') : node('span', 'live-set-status', 'Next')
       if (saved) {
         status.prepend(glyph('check'))

@@ -16,6 +16,11 @@ export function todayTarget(exercise: ProgramExercise, unit: WeightUnit): HTMLEl
   return line
 }
 
+/** The load upcoming rows show: today's target when there is one, else the planned load. */
+export function plannedLoadKg(exercise: ProgramExercise, unit: WeightUnit): number | null {
+  return progressionTarget(exercise.lastPerformance, exercise.reps, unit)?.weightKg ?? exercise.weight
+}
+
 /** The first set's starting values: the progression target when there is one. */
 export function targetDraft(exercise: ProgramExercise, unit: WeightUnit): Draft | null {
   const target = progressionTarget(exercise.lastPerformance, exercise.reps, unit)
