@@ -106,8 +106,10 @@ export function effortPrompt(model: LiveModel, controls: LiveActions, exercise: 
     button.setAttribute('data-effort-slug', exercise.exerciseSlug)
     button.addEventListener('click', () => {
       controls.rateEffort(exercise.exerciseSlug, current === value ? null : value)
-      // The view re-renders; keep focus on the choice that was pressed.
-      document.querySelector<HTMLButtonElement>(`.live-effort-choice[data-effort-slug="${CSS.escape(exercise.exerciseSlug)}"][data-effort="${value}"]`)?.focus()
+      // The view re-renders; keep focus on the choice that was pressed. During rest
+      // the screen behind the overlay is inert, so the overlay's copy comes first.
+      const selector = `.live-effort-choice[data-effort-slug="${CSS.escape(exercise.exerciseSlug)}"][data-effort="${value}"]`
+      ;(document.querySelector<HTMLButtonElement>(`.live-rest ${selector}`) ?? document.querySelector<HTMLButtonElement>(selector))?.focus()
     })
     choices.append(button)
   }
