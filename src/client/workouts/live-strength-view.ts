@@ -1,7 +1,7 @@
 import { displayWeightFromKg, inputWeightToKg } from '../profile/weight-units.js'
 import { action, node, exerciseHero, instructions, numberInput, loadLabel, glyph, iconAction, labeledAction } from './live-components.js'
 import { nextSet, setCount, strengthSets, supersetNext } from './live-plan.js'
-import { lastTimeLine, plannedLoadKg, targetDraft, todayTarget } from './live-progression-view.js'
+import { effortPrompt, lastTimeLine, plannedLoadKg, targetDraft, todayTarget } from './live-progression-view.js'
 import type { LiveModel, LiveActions } from './live-model.js'
 
 const ARRIVAL_MS = 200
@@ -41,7 +41,8 @@ export function renderStrength(model: LiveModel, controls: LiveActions, body: HT
     targets.append(tile)
   }
   body.append(targets)
-  const today = todayTarget(exercise, model.unit)
+  const progressionOn = model.progressionEnabled !== false
+  const today = progressionOn ? todayTarget(exercise, model.unit) : null
   if (today) body.append(today)
   if (exercise.notes) body.append(node('p', 'live-note', exercise.notes))
   const plan = node('section', 'live-set-plan')
@@ -55,7 +56,7 @@ export function renderStrength(model: LiveModel, controls: LiveActions, body: HT
   const draftKey = `strength:${exercise.exerciseSlug}:${number}`
   const previous = sets.at(-1)
   // Set 1 starts from the progression target; later sets carry the previous set forward.
-  const fromTarget = previous ? null : targetDraft(exercise, model.unit)
+  const fromTarget = previous || !progressionOn ? null : targetDraft(exercise, model.unit)
   if (!model.drafts.has(draftKey)) model.drafts.set(draftKey, fromTarget ?? {
     reps: String(previous?.durationSec ?? previous?.reps ?? exercise.reps.match(/\d+/)?.[0] ?? 8),
     weight: (previous?.weight ?? exercise.weight) == null ? '' : String(displayWeightFromKg(previous?.weight ?? exercise.weight!, model.unit))
@@ -103,6 +104,7 @@ export function renderStrength(model: LiveModel, controls: LiveActions, body: HT
   }
   const add = labeledAction('plus', 'Add set', () => controls.addSet(exercise), 'live-add')
   plan.append(add)
+  if (progressionOn && !timed && number > count) plan.append(effortPrompt(model, controls, exercise))
   body.append(plan, instructions(exercise, model.openInstructions))
   if (index === model.exercises.length - 1 && number > count) {
     const notes = node('label', 'live-session-notes')

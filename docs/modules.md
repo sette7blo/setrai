@@ -501,7 +501,11 @@ src/server/sessions/
   `?includeSets=1&limit=all`. Bad values return `400`.
 - next-session progression targets in `progression.js` (pure; the service
   passes recent history, the exercise and the profile weight unit) captured
-  into each planned exercise as `progression` when a session starts.
+  into each planned exercise as `progression` when a session starts;
+  `progression-queries.js` applies the profile switch and serves
+  `GET /api/sessions/:id/next-targets` and the per-exercise target Statistics
+  adds to exercise progress. Effort ratings live in the session's live state
+  (`efforts`, per exercise slug) and are read back with recent history.
 - `listCompletedSessions` loads finished sessions and their sets in two
   queries; Statistics reads all of them, Recovery only those inside its
   lookback window.

@@ -86,6 +86,12 @@ function trainingSection(state: ProfileState, rerender: () => void): HTMLDetails
   unit.append(new Option('Kilograms', 'kg'), new Option('Pounds', 'lb'))
   unit.value = state.profile.weightUnit
   form.append(row('Display unit', 'Used for workouts, history, home, and body weight.', unit))
+  const progression = document.createElement('select')
+  progression.name = 'progressionEnabled'
+  progression.setAttribute('aria-label', 'Progression suggestions')
+  progression.append(new Option('On', 'on'), new Option('Off', 'off'))
+  progression.value = state.profile.progressionEnabled ? 'on' : 'off'
+  form.append(row('Progression suggestions', 'Next-session load targets, the effort question after each exercise, and the increases list after a workout.', progression))
   const save = document.createElement('button')
   save.type = 'submit'
   save.className = 'button button--primary settings-row-button'
@@ -100,7 +106,7 @@ function trainingSection(state: ProfileState, rerender: () => void): HTMLDetails
   form.addEventListener('submit', (event) => {
     event.preventDefault()
     const data = new FormData(form)
-    void updateProfile({ trainingGoal: String(data.get('trainingGoal')), weightUnit: unit.value as 'kg' | 'lb' }).then((profile) => {
+    void updateProfile({ trainingGoal: String(data.get('trainingGoal')), weightUnit: unit.value as 'kg' | 'lb', progressionEnabled: progression.value === 'on' }).then((profile) => {
       state.profile = profile
       state.message = 'Training settings saved.'
       rerender()

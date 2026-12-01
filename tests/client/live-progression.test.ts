@@ -52,3 +52,28 @@ test('first set inputs come from the target', () => {
   assert.deepEqual(targetInputs(target('build-reps', null, 11), 'kg'), { reps: '11', weight: '' })
   assert.deepEqual(targetInputs(target('build-time', null, null, 35), 'kg'), { reps: '35', weight: '' })
 })
+
+test('summary lists only increases, with a counted headline', async () => {
+  const { increases, increaseHeadline } = await import('../../src/client/workouts/session-next-targets.js')
+  const base = { reps: 8, durationSec: null, reason: '' }
+  const list = increases([
+    { ...base, kind: 'increase', weightKg: 82.5, exerciseSlug: 'bench', exerciseName: 'Bench' },
+    { ...base, kind: 'repeat', weightKg: 60, exerciseSlug: 'row', exerciseName: 'Row' },
+    { ...base, kind: 'build-reps', weightKg: null, exerciseSlug: 'dip', exerciseName: 'Dip' },
+  ])
+  assert.deepEqual(list.map(item => item.exerciseSlug), ['bench'])
+  assert.equal(increaseHeadline(1), '1 lift increases next session')
+  assert.equal(increaseHeadline(3), '3 lifts increase next session')
+})
+
+test('next targets are read from the finished session', async () => {
+  const { listNextTargets } = await import('../../src/client/workouts/api.js')
+  const { ApiClient } = await import('../../src/client/shared/api/client.js')
+  const originalFetch = globalThis.fetch
+  const urls: string[] = []
+  try {
+    globalThis.fetch = async (url) => { urls.push(String(url)); return new Response(JSON.stringify({ targets: [] }), { status: 200 }) }
+    assert.deepEqual(await listNextTargets(7, new ApiClient()), [])
+    assert.equal(urls[0], '/api/sessions/7/next-targets')
+  } finally { globalThis.fetch = originalFetch }
+})

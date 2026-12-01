@@ -269,7 +269,7 @@ export function createSessionRepository(db) {
   function recentPerformances(exerciseSlug, limit = 2) {
     const rows = db.prepare(`
       WITH recent AS (
-        SELECT DISTINCT sessions.id, sessions.finished_at
+        SELECT DISTINCT sessions.id, sessions.finished_at, sessions.runtime_json
         FROM sessions
         JOIN session_sets AS done_sets ON done_sets.session_id = sessions.id
         WHERE done_sets.exercise_slug = ?
@@ -278,7 +278,7 @@ export function createSessionRepository(db) {
         ORDER BY sessions.finished_at DESC, sessions.id DESC
         LIMIT ?
       )
-      SELECT session_sets.*, recent.finished_at AS session_finished_at
+      SELECT session_sets.*, recent.finished_at AS session_finished_at, recent.runtime_json AS session_runtime_json
       FROM session_sets
       JOIN recent ON recent.id = session_sets.session_id
       WHERE session_sets.exercise_slug = ?
@@ -288,7 +288,11 @@ export function createSessionRepository(db) {
     `).all(exerciseSlug, limit, exerciseSlug)
     const bySession = new Map()
     for (const row of rows) {
-      if (!bySession.has(row.session_id)) bySession.set(row.session_id, { finishedAt: row.session_finished_at, sets: [] })
+      if (!bySession.has(row.session_id)) {
+        let effort = null
+        try { effort = JSON.parse(row.session_runtime_json || '{}').efforts?.[exerciseSlug] ?? null } catch { effort = null }
+        bySession.set(row.session_id, { finishedAt: row.session_finished_at, effort, sets: [] })
+      }
       const set = mapSetRow(row)
       bySession.get(row.session_id).sets.push({ setNumber: set.setNumber, reps: set.reps, weight: set.weight, durationSec: set.durationSec ?? null })
     }

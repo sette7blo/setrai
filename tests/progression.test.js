@@ -116,3 +116,67 @@ test('exercise load step is stored, cleared and validated', () => {
     assert.throws(() => exercises.updateExercise(created.id, { loadStepKg: 'heavy' }), /loadStepKg/)
   } finally { db.close(); fs.rmSync(directory, { recursive: true, force: true }) }
 })
+
+test('a hard rating holds the load even when every rep was hit', () => {
+  const held = target('6-8', [{ effort: 'hard', ...perf([8, 80], [8, 80]) }])
+  assert.deepEqual({ kind: held.kind, weightKg: held.weightKg, reps: held.reps }, { kind: 'repeat', weightKg: 80, reps: 8 })
+  assert.match(held.reason, /rated it hard/)
+  assert.equal(target('6-8', [{ effort: 'easy', ...perf([8, 80], [8, 80]) }]).kind, 'increase')
+  assert.equal(target('6-8', [{ effort: 'good', ...perf([8, 80], [8, 80]) }]).kind, 'increase')
+})
+
+function withServices(run) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'setrai-progression-test-'))
+  const db = openDatabase(path.join(directory, 'test.db'))
+  try {
+    const exercise = createExerciseService(db).createExercise({ name: 'Rated Press', equipment: ['barbell'], muscleGroup: 'chest', defaultReps: '6-8' })
+    const program = createProgramService(db).createProgram({ name: 'Rated day', exercises: [{ exerciseId: exercise.id, sets: 2, reps: '6-8' }] })
+    run({ db, exercise, program, sessions: createSessionService(db), profile: createProfileService(db) })
+  } finally { db.close(); fs.rmSync(directory, { recursive: true, force: true }) }
+}
+
+function logged(sessions, program, exercise, reps, weight, efforts) {
+  const session = sessions.startSession({ programId: program.id })
+  for (let set = 1; set <= reps.length; set++) sessions.logSet(session.id, { exerciseId: exercise.id, setNumber: set, reps: reps[set - 1], weight })
+  if (efforts) sessions.updateLiveState(session.id, { efforts })
+  sessions.finishSession(session.id)
+  return session
+}
+
+test('effort ratings are saved with the session and feed the next target', () => withServices(({ exercise, program, sessions }) => {
+  const done = logged(sessions, program, exercise, [8, 8], 80, { [exercise.slug]: 'hard' })
+  assert.deepEqual(sessions.getSession(done.id).runtime.efforts, { [exercise.slug]: 'hard' })
+  assert.equal(sessions.startSession({ programId: program.id }).plannedExercises[0].progression.kind, 'repeat')
+  assert.throws(() => sessions.updateLiveState(done.id, { efforts: { [exercise.slug]: 'easy' } }), /already finished/)
+  const active = sessions.startSession({ programId: program.id })
+  assert.throws(() => sessions.updateLiveState(active.id, { efforts: { [exercise.slug]: 'brutal' } }), /Invalid effort rating/)
+  assert.throws(() => sessions.updateLiveState(active.id, { efforts: [] }), /Invalid effort ratings/)
+  sessions.updateLiveState(active.id, { efforts: { [exercise.slug]: 'good' } })
+  sessions.updateLiveState(active.id, { efforts: { [exercise.slug]: null } })
+  assert.deepEqual(sessions.getSession(active.id).runtime.efforts, {})
+}))
+
+test('next targets list each exercise of a finished session', () => withServices(({ exercise, program, sessions }) => {
+  const done = logged(sessions, program, exercise, [8, 8], 80)
+  const [next] = sessions.nextTargets(done.id)
+  assert.equal(next.exerciseSlug, exercise.slug)
+  assert.equal(next.kind, 'increase')
+  assert.equal(next.weightKg, 82.5)
+  const active = sessions.startSession({ programId: program.id })
+  assert.throws(() => sessions.nextTargets(active.id), /not finished/)
+  assert.throws(() => sessions.nextTargets(999999), /not found/)
+  assert.equal(sessions.exerciseTarget(exercise.slug, '6-8').kind, 'increase')
+}))
+
+test('turning progression off removes targets everywhere', () => withServices(({ exercise, program, sessions, profile }) => {
+  assert.equal(profile.getProfile().progressionEnabled, true)
+  const done = logged(sessions, program, exercise, [8, 8], 80)
+  profile.updateProfile({ progressionEnabled: false })
+  assert.equal(profile.getProfile().progressionEnabled, false)
+  assert.equal(sessions.startSession({ programId: program.id }).plannedExercises[0].progression, null)
+  assert.deepEqual(sessions.nextTargets(done.id), [])
+  assert.equal(sessions.exerciseTarget(exercise.slug, '6-8'), null)
+  assert.throws(() => profile.updateProfile({ progressionEnabled: 'yes' }), /progressionEnabled/)
+  profile.updateProfile({ progressionEnabled: true })
+  assert.equal(sessions.exerciseTarget(exercise.slug, '6-8').kind, 'increase')
+}))

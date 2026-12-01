@@ -454,7 +454,15 @@ dumbbells, kettlebell and steel mace 2 kg; machines and anything else 2.5 kg;
 5 lb, or 10 lb for lower-body barbell lifts, in pounds). Targets are rounded to
 loadable numbers: half kilograms or whole pounds. The target shows above the
 sets ("Today: 82.5 kg x 8-12"); a changed load is marked by a chip that
-explains the reason and can restore last time's numbers. Logged sets
+explains the reason and can restore last time's numbers.
+
+After the last planned set of a strength exercise, an optional Easy / Good /
+Hard question appears. The rating is saved with the session and can change
+until it is finished; Hard turns the next session's increase into a repeat.
+Skipping it changes nothing. The finish summary lists the lifts that increase
+next session, and an exercise's progress marks it when it has stalled.
+Progression suggestions can be turned off in Profile; then no target, chip,
+effort question or increases list appears, and inputs start as before. Logged sets
 can be corrected or deleted; adding a set persists across reloads. Reps and load
 carry forward from the previous set, with load displayed in the saved kg/lb unit.
 

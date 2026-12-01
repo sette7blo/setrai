@@ -33,7 +33,8 @@ const DEFAULT_PROFILE = {
   equipment: [],
   heightCm: null,
   targetWeightKg: null,
-  timeZone: ''
+  timeZone: '',
+  progressionEnabled: true
 }
 
 test('returns default profile on a fresh database', () => {
@@ -317,6 +318,7 @@ test('profile does not expose raw settings storage format', () => {
       'displayName',
       'equipment',
       'heightCm',
+      'progressionEnabled',
       'targetWeightKg',
       'timeZone',
       'trainingGoal',

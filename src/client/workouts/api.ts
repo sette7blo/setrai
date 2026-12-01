@@ -114,3 +114,8 @@ export async function saveLiveState(id: number, state: import('./types.js').Live
 export async function discardSession(id: number): Promise<void> {
   await apiClient.request(`/api/sessions/${id}`, { method: 'DELETE' })
 }
+
+export async function listNextTargets(id: number, client: ApiClient = apiClient): Promise<import('./types.js').NextTarget[]> {
+  const response = await client.request<{ targets: import('./types.js').NextTarget[] }>(`/api/sessions/${id}/next-targets`)
+  return Array.isArray(response.targets) ? response.targets : []
+}

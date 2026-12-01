@@ -31,7 +31,8 @@ export async function renderSessionPage(root: HTMLElement, id: number): Promise<
     session.runtime ??= {}
     session.runtime.mode ??= exercises.length ? 'strength' : 'emom'
     session.runtime.exerciseIndex = Math.min(Math.max(0, session.runtime.exerciseIndex ?? exercises.findIndex((exercise) => nextSet(session, exercise) <= setCount(session, exercise))), Math.max(0, exercises.length - 1))
-    const model: LiveModel = { session, exercises, intervals, unit: profile.weightUnit, busy: false, openInstructions: new Set(), drafts: new Map(), intervalPage: 0, error: '' }
+    const model: LiveModel = { session, exercises, intervals, unit: profile.weightUnit, busy: false, openInstructions: new Set(), drafts: new Map(), intervalPage: 0, error: '',
+      progressionEnabled: 'progressionEnabled' in profile ? profile.progressionEnabled !== false : true }
     model.intervalPage = Math.floor((intervals.find((slot) => slot.endsAt > clockValue(session.runtime!).position)?.index ?? 0) / 5)
     runSession(root, model)
   } catch (error) {
@@ -146,6 +147,10 @@ function runSession(root: HTMLElement, model: LiveModel): void {
   }
   const controls: LiveActions = {
     render,
+    rateEffort(slug, effort) {
+      void persist({ efforts: { ...runtime().efforts, [slug]: effort } as LiveRuntime['efforts'] }).catch(report)
+      render()
+    },
     jump(index) {
       void persist({ exerciseIndex: index, restEndsAt: null, restNextIndex: null }).catch(report)
       render()

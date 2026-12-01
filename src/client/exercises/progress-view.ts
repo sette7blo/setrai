@@ -97,6 +97,11 @@ export function createExerciseProgress(progress: ExerciseProgress, unit: WeightU
   const points = progressPoints(progress, metric)
   const section = element('section', 'detail-section exercise-progress')
   section.append(element('h2', '', 'Progress'))
+  if (progress.progression?.kind === 'stall') {
+    const stall = element('p', 'exercise-progress__stall')
+    stall.append(element('strong', '', 'Stalled. '), document.createTextNode(progress.progression.reason))
+    section.append(stall)
+  }
 
   const bests = element('div', 'exercise-progress__bests')
   const { heaviestWeight, estimated1RM, mostReps, longestDurationSec } = progress.best

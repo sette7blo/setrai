@@ -9,6 +9,7 @@ import type { Program, Session } from './types.js'
 import { completedSetCount, simpleVolume } from './session-logic.js'
 import { formatSessionDate, sessionDuration, sessionExercises, sessionMuscles } from './history-session-card.js'
 import { createSummaryImage, shareSummaryImage } from './session-summary-share.js'
+import { nextTargetsSection } from './session-next-targets.js'
 
 export function summaryFacts(session: Session, program: Program | null, unit: WeightUnit = 'kg'): string[] {
   const sets = completedSetCount(session)
@@ -109,6 +110,6 @@ export function renderSessionSummary(session: Session, program: Program | null, 
   back.textContent = 'Done'
   actions.append(share, back, shareStatus)
 
-  section.append(heading, stats, map, actions)
+  section.append(heading, stats, map, nextTargetsSection(session.id, unit), actions)
   return section
 }

@@ -11,6 +11,8 @@ export interface LiveModel {
   openInstructions: Set<string>
   /** Exercises whose progression chip is expanded to show its reason. */
   openProgression?: Set<string>
+  /** The profile's progression switch; off hides targets and the effort prompt. */
+  progressionEnabled?: boolean
   drafts: Map<string, { reps: string; weight: string }>
   intervalPage: number
   error: string
@@ -32,4 +34,5 @@ export interface LiveActions {
   seek(index: number): void
   rest(delta: number | null): void
   render(): void
+  rateEffort(exerciseSlug: string, effort: import('./types.js').Effort | null): void
 }

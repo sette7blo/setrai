@@ -622,6 +622,7 @@
 .exercise-progress__best { display: grid; gap: 2px; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
 .exercise-progress__best strong { font-size: var(--text-body); }
 .exercise-progress__best span, .exercise-progress__best small { color: var(--color-muted-strong); font-size: var(--text-meta); }
+.exercise-progress__stall { margin: 0; padding: var(--space-3); border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent); border-radius: var(--radius-md); background: var(--color-warning-soft); font-size: var(--text-meta); line-height: 1.45; }
 .exercise-progress__caption { margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); }
 .exercise-progress__chart { display: block; width: 100%; height: auto; max-height: 160px; }
 .exercise-progress__line { fill: none; stroke: var(--color-primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }

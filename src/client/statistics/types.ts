@@ -61,4 +61,6 @@ export interface ExerciseProgress {
   exercise: { id: number, slug: string, name: string }
   sessions: ExerciseProgressSession[]
   best: { heaviestWeight: ExerciseBest | null, estimated1RM: ExerciseBest | null, mostReps: ExerciseBest | null, longestDurationSec: ExerciseBest | null }
+  /** The next-session target against the exercise's default rep range; null when progression is off. */
+  progression?: { kind: string, weightKg: number | null, reps: number | null, reason: string } | null
 }

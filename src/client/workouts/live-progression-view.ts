@@ -3,7 +3,7 @@ import { displayWeightFromKg } from '../profile/weight-units.js'
 import { node } from './live-components.js'
 import { activeTarget, lastTimeSet, lastTimeText, loadChangeText, progressionHint, targetInputs, targetLoad } from './live-progression.js'
 import type { LiveModel, LiveActions } from './live-model.js'
-import type { ProgramExercise } from './types.js'
+import type { Effort, ProgramExercise } from './types.js'
 
 type Draft = { reps: string; weight: string }
 
@@ -40,6 +40,7 @@ export function lastTimeLine(model: LiveModel, controls: LiveActions, exercise: 
   const last = lastTimeSet(exercise.lastPerformance, setNumber)
   if (!last || !exercise.lastPerformance) return null
   const text = lastTimeText(last, model.unit)
+  if (model.progressionEnabled === false) return node('p', 'live-last-time', text)
   const target = activeTarget(exercise.progression)
   const change = target ? loadChangeText(target, exercise.lastPerformance, model.unit) : null
   const load = target ? targetLoad(target, model.unit) : null
@@ -78,4 +79,28 @@ export function lastTimeLine(model: LiveModel, controls: LiveActions, exercise: 
     wrapper.append(panel)
   }
   return wrapper
+}
+
+const EFFORTS: Array<[Effort, string]> = [['easy', 'Easy'], ['good', 'Good'], ['hard', 'Hard']]
+
+// After the last planned set: an optional rating. Hard holds the load next time
+// even when every rep was hit; skipping it changes nothing.
+export function effortPrompt(model: LiveModel, controls: LiveActions, exercise: ProgramExercise): HTMLElement {
+  const current = model.session.runtime?.efforts?.[exercise.exerciseSlug] ?? null
+  const group = node('div', 'live-effort')
+  group.setAttribute('role', 'group')
+  const label = node('p', 'live-effort-label', 'How did that feel?')
+  label.id = `effort-${exercise.exerciseSlug}`
+  group.setAttribute('aria-labelledby', label.id)
+  const choices = node('div', 'live-effort-choices')
+  for (const [value, text] of EFFORTS) {
+    const button = node('button', `live-effort-choice${current === value ? ' is-selected' : ''}`, text)
+    button.type = 'button'
+    button.setAttribute('aria-pressed', String(current === value))
+    button.addEventListener('click', () => controls.rateEffort(exercise.exerciseSlug, current === value ? null : value))
+    choices.append(button)
+  }
+  group.append(label, choices)
+  if (current === 'hard') group.append(node('p', 'live-effort-note', 'Noted. Next time will not add load.'))
+  return group
 }

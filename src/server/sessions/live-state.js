@@ -27,6 +27,14 @@ export function normalizeLiveState(input, previous = {}) {
         if (!/^[a-zA-Z0-9_-]{1,200}$/.test(slug) || !Number.isInteger(count) || count < 1 || count > 100) invalid('Invalid set count')
         result[key][slug] = count
       }
+    } else if (key === 'efforts') {
+      // Optional per-exercise rating after its last set; null clears it.
+      if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > 500) invalid('Invalid effort ratings')
+      result[key] = {}
+      for (const [slug, effort] of Object.entries(value)) {
+        if (!/^[a-zA-Z0-9_-]{1,200}$/.test(slug) || ![null, 'easy', 'good', 'hard'].includes(effort)) invalid('Invalid effort rating')
+        if (effort) result[key][slug] = effort
+      }
     } else invalid('Unknown live session field')
   }
   return result
