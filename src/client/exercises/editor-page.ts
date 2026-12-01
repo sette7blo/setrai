@@ -14,6 +14,9 @@ import { applyExerciseImage } from './image-upload.js'
 import { equipmentEditorControl, muscleEditorControl, taxonomySelect } from './editor-taxonomy.js'
 import { EXERCISE_CATEGORIES, EXERCISE_DIFFICULTIES, MOVEMENT_TYPES } from './taxonomy.js'
 import type { Exercise, ExerciseWrite } from './types.js'
+import { getProfile } from '../profile/api.js'
+import type { WeightUnit } from '../profile/types.js'
+import { loadStepControl, loadStepHint } from './editor-load-step.js'
 
 function field(label: string, control: HTMLElement, hint = ''): HTMLElement {
   const wrap = document.createElement('label')
@@ -89,14 +92,16 @@ function emptyExercise(): Exercise {
     favourite: false,
     defaultSets: 3,
     defaultReps: '8-12',
-    defaultRest: 90
+    defaultRest: 90,
+    loadStepKg: null
   }
 }
 
 export function createExerciseEditorForm(
   initial: Exercise,
   mode: 'create' | 'edit',
-  onSaved: (exercise: Exercise) => void
+  onSaved: (exercise: Exercise) => void,
+  unit: WeightUnit = 'kg'
 ): HTMLElement {
   const form = document.createElement('form')
   form.className = 'exercise-editor'
@@ -117,6 +122,7 @@ export function createExerciseEditorForm(
   const movementType = taxonomySelect(MOVEMENT_TYPES, initial.movementType, 'Select movement type')
   movementType.required = true
   const instructions = textArea(linesValue(initial.instructions), 6)
+  const loadStep = loadStepControl(initial.loadStepKg ?? null, unit)
 
   let imageUrl = initial.imageUrl
   const preview = document.createElement('div')
@@ -231,6 +237,9 @@ export function createExerciseEditorForm(
     formSection('Coaching',
       field('Instructions', instructions, 'One step per line')
     ),
+    formSection('Progression',
+      field(`Load step (${unit})`, loadStep.input, loadStepHint(unit))
+    ),
     ...(danger.childElementCount ? [danger] : []),
     status,
     actions
@@ -251,6 +260,13 @@ export function createExerciseEditorForm(
       instructions: parseLines(instructions.value),
       imageUrl
     }
+    const step = loadStep.value()
+    if (step === 'invalid') {
+      status.textContent = 'Enter a load step above 0, up to 50 kg, or leave it empty.'
+      loadStep.input.focus()
+      return
+    }
+    payload.loadStepKg = step
     if (!payload.name) {
       status.textContent = 'Name is required.'
       name.focus()
@@ -282,7 +298,10 @@ export async function renderExerciseEditor(root: HTMLElement, id: number | null)
     skeleton({ height: 36, width: '60%', radius: 'sm' }), ...[380, 260, 320].map(height => skeleton({ height }))))
 
   try {
-    const exercise = id == null ? emptyExercise() : await getExercise(id)
+    const [exercise, profile] = await Promise.all([
+      id == null ? Promise.resolve(emptyExercise()) : getExercise(id),
+      getProfile().catch(() => ({ weightUnit: 'kg' as const }))
+    ])
     loaded()
     const page = document.createElement('div')
     page.className = 'exercise-editor-page'
@@ -300,7 +319,7 @@ export async function renderExerciseEditor(root: HTMLElement, id: number | null)
       createExerciseEditorForm(exercise, mode, (saved) => {
         window.history.pushState({}, '', `/exercises/${saved.id}`)
         window.dispatchEvent(new PopStateEvent('popstate'))
-      })
+      }, profile.weightUnit)
     )
     root.replaceChildren(page)
   } catch (error) {

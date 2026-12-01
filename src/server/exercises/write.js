@@ -134,6 +134,17 @@ export function normalizeExerciseWrite(input, { partial = false, requireMovement
   })
   if (defaultRest !== undefined) result.default_rest = defaultRest
 
+  // The progression step for this exercise; null or empty goes back to the equipment default.
+  const loadStep = pick(input, 'loadStepKg', 'load_step_kg')
+  if (loadStep !== undefined) {
+    if (loadStep === null || loadStep === '') result.load_step_kg = null
+    else {
+      const step = Number(loadStep)
+      if (typeof loadStep === 'boolean' || !Number.isFinite(step) || step <= 0 || step > 50) throw clientError('loadStepKg must be between 0 and 50')
+      result.load_step_kg = Math.round(step * 1000) / 1000
+    }
+  }
+
   if (!partial) {
     result.source_type = asString(input.source_type, 'source_type', { max: 40 }) || 'manual'
     result.status = asString(input.status, 'status', { max: 40 }) || 'active'

@@ -434,11 +434,27 @@ across exercise changes and reloads. Compact mobile spacing prioritizes the
 image, prescription, set worksheet, and primary action on one screen; longer
 plans and expanded technique instructions remain scrollable.
 Target values remain on one line, and exercise/interval markers display their actual numbers.
-When an exercise has history, the first set starts from a double-progression
-target: one load step more when every set last time reached the top of the rep
-range (reps start again from the bottom), otherwise last time's load and reps.
-The target shows above the sets ("Today: 82.5 kg x 8-12"); an increase is
-marked by a chip that explains the reason and can restore last time's numbers. Logged sets
+When an exercise has history, the first set starts from a progression target
+the server captures when the session starts, from the last two sessions of that
+exercise (double progression, working sets only):
+
+- every set at the top of the rep range: one load step more, reps start again
+  from the bottom of the range;
+- otherwise the same load, and the rep target is the weakest set plus one,
+  capped at the top of the range;
+- below the bottom of the range in two consecutive sessions: a stall, with
+  about 10% less load (at least one step) and reps from the bottom of the range;
+- no load logged (bodyweight): one more rep than the weakest set; past the top
+  of the range the reason suggests adding load or a harder variation;
+- timed sets: five seconds more than the shortest set.
+
+The load step is set per exercise in the exercise editor; empty uses the
+equipment default (barbell 2.5 kg, 5 kg for lower-body barbell lifts;
+dumbbells, kettlebell and steel mace 2 kg; machines and anything else 2.5 kg;
+5 lb, or 10 lb for lower-body barbell lifts, in pounds). Targets are rounded to
+loadable numbers: half kilograms or whole pounds. The target shows above the
+sets ("Today: 82.5 kg x 8-12"); a changed load is marked by a chip that
+explains the reason and can restore last time's numbers. Logged sets
 can be corrected or deleted; adding a set persists across reloads. Reps and load
 carry forward from the previous set, with load displayed in the saved kg/lb unit.
 

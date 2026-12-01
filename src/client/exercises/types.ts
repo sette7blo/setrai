@@ -22,6 +22,7 @@ export interface ExerciseApiPayload {
   default_reps?: string
   defaultRest?: number
   default_rest?: number
+  load_step_kg?: number | null
 }
 
 export interface Exercise {
@@ -42,6 +43,8 @@ export interface Exercise {
   defaultSets: number
   defaultReps: string
   defaultRest: number
+  /** Progression step in kg; null uses the equipment default. */
+  loadStepKg?: number | null
 }
 
 export interface ExerciseListResponse {
@@ -76,6 +79,7 @@ export interface ExercisePatch {
   defaultSets?: number
   defaultReps?: string
   defaultRest?: number
+  loadStepKg?: number | null
 }
 
 export type ExerciseWrite = ExercisePatch & {
