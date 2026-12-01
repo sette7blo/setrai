@@ -33,6 +33,8 @@ export async function renderProgramLibrary(page: HTMLElement, onLoaded: () => vo
   const results = document.createElement('div')
   results.className = 'program-list'
   const syncUrl = (): void => {
+    // A late render after navigating away must not rewrite the new page's URL.
+    if (window.location.pathname !== '/library/programs') return
     const query = new URLSearchParams()
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
     const next = `/library/programs${query.size ? `?${query}` : ''}`
@@ -59,8 +61,9 @@ export async function renderProgramLibrary(page: HTMLElement, onLoaded: () => vo
       status.textContent = 'Workout deleted.'
     }
   }
+  // Route transitions build this page off-screen before swapping it in, so
+  // results must render while it is still detached.
   const renderResults = (): number => {
-    if (!page.isConnected) return 0
     const matches = programs.filter(program => matchesProgram(program, filters, profile.equipment))
     syncUrl()
     chips.replaceChildren(programFilterChips(filters, renderResults))
