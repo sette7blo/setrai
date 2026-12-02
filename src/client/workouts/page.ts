@@ -68,7 +68,14 @@ function renderHistoryView(page: HTMLElement, sessions: Session[], exercises: Ex
       }))
       return
     }
-    for (const session of visible) list.append(sessionHistoryCard(session, exercises, unit))
+    for (const session of visible) list.append(sessionHistoryCard(session, exercises, unit, onDeleted))
+  }
+  // The calendar and monthly recap are built from the session list, so rebuild the view.
+  const onDeleted = (id: number): void => {
+    recap.remove()
+    calendar.remove()
+    list.remove()
+    renderHistoryView(page, sessions.filter(session => session.id !== id), exercises, unit)
   }
   renderList()
   page.append(calendar, list)

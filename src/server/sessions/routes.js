@@ -24,6 +24,14 @@ function parseNextTargetsId(pathname) {
   return match ? Number(match[1]) : null
 }
 
+function parseHistorySessionId(pathname) {
+  const match = pathname.match(
+    /^\/api\/sessions\/(\d+)\/history$/
+  )
+
+  return match ? Number(match[1]) : null
+}
+
 function parseSetPath(pathname) {
   const match = pathname.match(
     /^\/api\/sessions\/(\d+)\/sets(?:\/(\d+))?$/
@@ -79,6 +87,15 @@ export function createSessionRoutes(sessionService) {
 
     if (req.method === 'GET' && nextTargetsId !== null) {
       sendJson(res, 200, { targets: sessionService.nextTargets(nextTargetsId) })
+      return true
+    }
+
+    const historyId = parseHistorySessionId(url.pathname)
+
+    if (req.method === 'DELETE' && historyId !== null) {
+      sessionService.deleteCompletedSession(historyId)
+      res.writeHead(204)
+      res.end()
       return true
     }
 

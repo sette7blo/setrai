@@ -119,3 +119,7 @@ export async function listNextTargets(id: number, client: ApiClient = apiClient)
   const response = await client.request<{ targets: import('./types.js').NextTarget[] }>(`/api/sessions/${id}/next-targets`)
   return Array.isArray(response.targets) ? response.targets : []
 }
+
+export async function deleteHistorySession(id: number, client: ApiClient = apiClient): Promise<void> {
+  await client.request(`/api/sessions/${id}/history`, { method: 'DELETE' })
+}

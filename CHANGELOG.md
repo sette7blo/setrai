@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Fixed: opening Library → Programs from another tab showed no programs until the filter was opened and closed.
+- History: a completed workout can now be deleted, for a session logged by mistake. Expand it in Progress → History and choose Delete workout; its sets leave statistics, records and recovery too. API: `DELETE /api/sessions/:id/history` (`409` for a session still in progress).
+
 - Live workout: after the last set of an exercise you can rate it Easy, Good or Hard (optional). Hard keeps the load the same next time even if you hit every rep. The workout summary lists the lifts that go up next session, and an exercise's progress page flags it when it has stalled. Progression suggestions can be switched off in Profile -> Training.
 
 - Progression targets now come from the server and cover more cases: when you fall short, the next target is your weakest set plus one rep at the same load; two sessions in a row below the rep range suggests about 10% less; bodyweight exercises add a rep; timed sets add five seconds. The load step depends on the equipment (for example 5 kg for lower-body barbell lifts, 2 kg for dumbbells) and can be set per exercise in the exercise editor. Session payloads include a `progression` object per planned exercise. Database migration 11 adds the per-exercise step; it runs automatically.
