@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { INITIAL_SCHEMA } from './schema.js'
 
 const LOCAL_ADDITIONS = {
-  exercises: ['movement_type', 'seed_key', 'seed_revision', 'seed_baseline'],
+  exercises: ['movement_type', 'seed_key', 'seed_revision', 'seed_baseline', 'load_step_kg'],
   programs: ['seed_key', 'seed_revision', 'seed_baseline'],
   sessions: ['plan_json', 'runtime_json']
 }

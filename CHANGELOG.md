@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Progression targets now come from the server and cover more cases: when you fall short, the next target is your weakest set plus one rep at the same load; two sessions in a row below the rep range suggests about 10% less; bodyweight exercises add a rep; timed sets add five seconds. The load step depends on the equipment (for example 5 kg for lower-body barbell lifts, 2 kg for dumbbells) and can be set per exercise in the exercise editor. Session payloads include a `progression` object per planned exercise. Database migration 11 adds the per-exercise step; it runs automatically.
+
 - Live workout: the first set of an exercise now starts from the progression target instead of an empty or planned load. When the load goes up, a "+2.5 kg" chip explains why and can put last time's numbers back, and the exercise shows today's target above the sets.
 
 ## [v0.11.0] — 2026-11-25

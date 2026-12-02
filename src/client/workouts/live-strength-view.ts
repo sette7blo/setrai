@@ -89,7 +89,7 @@ export function renderStrength(model: LiveModel, controls: LiveActions, body: HT
       row.append(status)
     } else {
       row.append(node('strong', 'live-set-value', saved ? String(saved.durationSec ?? saved.reps) : exercise.reps),
-        node('strong', 'live-set-value', loadLabel(saved?.weight ?? plannedLoadKg(exercise, model.unit), model.unit)))
+        node('strong', 'live-set-value', loadLabel(saved?.weight ?? plannedLoadKg(exercise), model.unit)))
       const status = saved ? action('Done', () => controls.edit(saved.id), 'live-set-status') : node('span', 'live-set-status', 'Next')
       if (saved) {
         status.prepend(glyph('check'))

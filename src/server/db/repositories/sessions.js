@@ -264,34 +264,39 @@ export function createSessionRepository(db) {
     return readSets(db, sessionId)
   }
 
-  // Done sets of an exercise from the most recent finished session that has any.
-  function lastPerformance(exerciseSlug) {
+  // Done sets of an exercise from its most recent finished sessions that have
+  // any, newest first; each entry is shaped like lastPerformance.
+  function recentPerformances(exerciseSlug, limit = 2) {
     const rows = db.prepare(`
-      SELECT session_sets.*, sessions.finished_at AS session_finished_at
+      WITH recent AS (
+        SELECT DISTINCT sessions.id, sessions.finished_at
+        FROM sessions
+        JOIN session_sets AS done_sets ON done_sets.session_id = sessions.id
+        WHERE done_sets.exercise_slug = ?
+          AND done_sets.done = 1
+          AND sessions.finished_at IS NOT NULL
+        ORDER BY sessions.finished_at DESC, sessions.id DESC
+        LIMIT ?
+      )
+      SELECT session_sets.*, recent.finished_at AS session_finished_at
       FROM session_sets
-      JOIN sessions ON sessions.id = session_sets.session_id
+      JOIN recent ON recent.id = session_sets.session_id
       WHERE session_sets.exercise_slug = ?
         AND session_sets.done = 1
-        AND session_sets.session_id = (
-          SELECT sessions.id
-          FROM sessions
-          JOIN session_sets AS done_sets ON done_sets.session_id = sessions.id
-          WHERE done_sets.exercise_slug = ?
-            AND done_sets.done = 1
-            AND sessions.finished_at IS NOT NULL
-          ORDER BY sessions.finished_at DESC, sessions.id DESC
-          LIMIT 1
-        )
-      ORDER BY session_sets.set_number ASC, session_sets.logged_at ASC, session_sets.id ASC
-    `).all(exerciseSlug, exerciseSlug)
-    if (!rows.length) return null
-    return {
-      finishedAt: rows[0].session_finished_at,
-      sets: rows.map((row) => {
-        const set = mapSetRow(row)
-        return { setNumber: set.setNumber, reps: set.reps, weight: set.weight, durationSec: set.durationSec ?? null }
-      })
+      ORDER BY recent.finished_at DESC, recent.id DESC,
+        session_sets.set_number ASC, session_sets.logged_at ASC, session_sets.id ASC
+    `).all(exerciseSlug, limit, exerciseSlug)
+    const bySession = new Map()
+    for (const row of rows) {
+      if (!bySession.has(row.session_id)) bySession.set(row.session_id, { finishedAt: row.session_finished_at, sets: [] })
+      const set = mapSetRow(row)
+      bySession.get(row.session_id).sets.push({ setNumber: set.setNumber, reps: set.reps, weight: set.weight, durationSec: set.durationSec ?? null })
     }
+    return [...bySession.values()]
+  }
+
+  function lastPerformance(exerciseSlug) {
+    return recentPerformances(exerciseSlug, 1)[0] ?? null
   }
 
   // Every done set of an exercise across finished sessions, in one query.
@@ -339,6 +344,7 @@ export function createSessionRepository(db) {
     getById,
     listWithSets,
     lastPerformance,
+    recentPerformances,
     listUnfinishedPlans,
     listFinishedExerciseSets,
     list,

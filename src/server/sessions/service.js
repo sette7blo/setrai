@@ -7,6 +7,8 @@ import {
 import {
   createProgramService
 } from '../programs/service.js'
+import { createProfileService } from '../profile/service.js'
+import { progressionTarget } from './progression.js'
 import { normalizeLiveState, normalizeSetContext, validateSetLocation } from './live-state.js'
 
 function clientError(message, statusCode) {
@@ -43,6 +45,7 @@ export function createSessionService(db) {
   const repository = createSessionRepository(db)
   const exerciseService = createExerciseService(db)
   const programService = createProgramService(db)
+  const profileService = createProfileService(db)
 
   function startSession(input = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -70,14 +73,18 @@ export function createSessionService(db) {
       throw clientError('Program not found', 404)
     }
 
+    const unit = profileService.getWeightUnit()
     const plannedExercises = program.exercises.map((entry) => {
       const lastSet = repository.latestCompletedSet(entry.exerciseSlug)
+      const history = repository.recentPerformances(entry.exerciseSlug, 2)
+      const exercise = exerciseService.getExercise(entry.exerciseId)
       return {
         ...entry,
         targetWeight: entry.targetWeight ?? lastSet?.weight ?? null,
-        // Captured in the plan so a reload or a later session cannot change it.
-        lastPerformance: repository.lastPerformance(entry.exerciseSlug),
-        exercise: exerciseService.getExercise(entry.exerciseId)
+        // Captured in the plan so a reload or a later session cannot change them.
+        lastPerformance: history[0] ?? null,
+        progression: progressionTarget({ prescribed: entry.reps, history, exercise, unit }),
+        exercise
       }
     })
     const session = repository.create({

@@ -27,7 +27,8 @@ export function normalizeExercise(payload: ExerciseApiPayload): Exercise {
     favourite: Boolean(payload.favourite),
     defaultSets: Number(payload.defaultSets ?? payload.default_sets ?? 3),
     defaultReps: String(payload.defaultReps ?? payload.default_reps ?? '8-12'),
-    defaultRest: Number(payload.defaultRest ?? payload.default_rest ?? 90)
+    defaultRest: Number(payload.defaultRest ?? payload.default_rest ?? 90),
+    loadStepKg: payload.load_step_kg ?? null
   }
 }
 

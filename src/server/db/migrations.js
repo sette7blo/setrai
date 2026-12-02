@@ -164,6 +164,14 @@ const MIGRATIONS = [
         );
       `)
     }
+  },
+  {
+    version: 11,
+    name: 'exercise-load-step',
+    up(db) {
+      // Null means the step comes from the exercise's equipment.
+      db.exec('ALTER TABLE exercises ADD COLUMN load_step_kg REAL')
+    }
   }
 ]
 

@@ -24,6 +24,7 @@ const ALLOWED_UPDATE_FIELDS = [
   'default_sets',
   'default_reps',
   'default_rest',
+  'load_step_kg',
   'source_type',
   'status',
   'seed_key',
@@ -132,11 +133,11 @@ export function createExerciseRepository(db) {
           slug, name, description, category, muscle_group,
           muscles, equipment, difficulty, movement_type, tags, instructions,
           image_url, favourite,
-          default_sets, default_reps, default_rest,
+          default_sets, default_reps, default_rest, load_step_kg,
           source_type, status,
           seed_key, seed_revision, seed_baseline
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .run(
         slug,
@@ -155,6 +156,7 @@ export function createExerciseRepository(db) {
         values.default_sets ?? 3,
         values.default_reps ?? '8-12',
         values.default_rest ?? 90,
+        values.load_step_kg ?? null,
         values.source_type ?? 'manual',
         values.status ?? 'active',
         values.seed_key ?? null,

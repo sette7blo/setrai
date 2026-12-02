@@ -27,7 +27,8 @@ export function normalizeProgramExercise(payload: ProgramExerciseApiPayload): Pr
     weight: payload.weight ?? payload.targetWeight ?? null,
     notes: payload.notes ?? '',
     exercise: payload.exercise ? normalizeExercise(payload.exercise) : undefined,
-    ...(payload.lastPerformance !== undefined ? { lastPerformance: payload.lastPerformance } : {})
+    ...(payload.lastPerformance !== undefined ? { lastPerformance: payload.lastPerformance } : {}),
+    ...(payload.progression !== undefined ? { progression: payload.progression } : {})
   }
 }
 

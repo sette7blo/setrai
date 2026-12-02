@@ -499,6 +499,9 @@ src/server/sessions/
   sets, `plannedExercises` (embedded exercise cut to id, slug, name,
   muscle_group, muscles) and `blocks` from two queries. History uses
   `?includeSets=1&limit=all`. Bad values return `400`.
+- next-session progression targets in `progression.js` (pure; the service
+  passes recent history, the exercise and the profile weight unit) captured
+  into each planned exercise as `progression` when a session starts.
 - `listCompletedSessions` loads finished sessions and their sets in two
   queries; Statistics reads all of them, Recovery only those inside its
   lookback window.
@@ -519,6 +522,7 @@ validator.ts
 session repository
 program service
 exercise service
+profile service (weight unit for progression targets)
 ```
 
 ## May expose contracts to

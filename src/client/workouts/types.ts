@@ -19,6 +19,7 @@ export interface ProgramExerciseApiPayload {
   weight?: number | null
   notes?: string
   lastPerformance?: LastPerformance | null
+  progression?: Progression | null
 }
 
 // The done sets of this exercise from its most recent finished session,
@@ -26,6 +27,15 @@ export interface ProgramExerciseApiPayload {
 export interface LastPerformance {
   finishedAt: string
   sets: { setNumber: number, reps: number, weight: number | null, durationSec: number | null }[]
+}
+
+// The server's next-session target, captured when the session started.
+export interface Progression {
+  kind: 'first-time' | 'increase' | 'repeat' | 'stall' | 'build-reps' | 'build-time'
+  weightKg: number | null
+  reps: number | null
+  durationSec: number | null
+  reason: string
 }
 
 export interface ProgramApiPayload {
@@ -81,6 +91,7 @@ export interface ProgramExercise {
   notes: string
   exercise?: Exercise
   lastPerformance?: LastPerformance | null
+  progression?: Progression | null
 }
 
 export interface Program {

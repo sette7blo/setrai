@@ -1,10 +1,8 @@
 import type { WeightUnit } from '../profile/types.js'
-import { displayWeightFromKg, formatWeightFromKg, inputWeightToKg } from '../profile/weight-units.js'
-import type { LastPerformance } from './types.js'
+import { displayWeightFromKg, formatWeightFromKg } from '../profile/weight-units.js'
+import type { LastPerformance, Progression } from './types.js'
 
 type LastSet = LastPerformance['sets'][number]
-
-const INCREMENT: Record<WeightUnit, number> = { kg: 2.5, lb: 5 }
 
 // The same set number from last time, or last time's final set when this
 // session goes beyond it.
@@ -19,65 +17,45 @@ export function lastTimeText(set: LastSet, unit: WeightUnit): string {
   return `Last time: ${formatWeightFromKg(set.weight, unit)} x ${set.reps}`
 }
 
-// Top of the prescribed range: "6-8" -> 8, "10" -> 10. Anything else ("AMRAP",
-// "30s") has no numeric target and gets no hint.
-export function topOfRepRange(reps: string): number | null {
-  const match = /^\s*(?:\d+\s*[-–]\s*)?(\d+)\s*$/.exec(reps)
-  return match ? Number(match[1]) : null
+function amount(value: number, unit: string): string {
+  return `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${unit}`
 }
 
-// Bottom of the prescribed range: "6-8" -> 6, "10" -> 10.
-export function bottomOfRepRange(reps: string): number | null {
-  const match = /^\s*(\d+)\s*(?:[-–]\s*\d+\s*)?$/.exec(reps)
-  return match ? Number(match[1]) : null
+/** The server's target when it says something to act on; first-time has nothing yet. */
+export function activeTarget(progression: Progression | null | undefined): Progression | null {
+  return progression && progression.kind !== 'first-time' ? progression : null
 }
 
-export interface ProgressionTarget {
-  /** Stored in kg; shown in the profile unit. */
-  weightKg: number
-  reps: number
-  kind: 'increase' | 'repeat'
-  /** Load in the display unit, already rounded to a loadable number. */
-  shown: number
-  reason: string
+/** Load in the display unit, or null for unloaded work. */
+export function targetLoad(target: Progression, unit: WeightUnit): number | null {
+  return target.weightKg && target.weightKg > 0 ? displayWeightFromKg(target.weightKg, unit) : null
 }
 
-function shownText(value: number, unit: WeightUnit): string {
-  return `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })} ${unit}`
-}
-
-// Double progression: every done set last time reached the top of the range,
-// so add one increment and start again from the bottom of the range;
-// otherwise repeat last time's load and reps.
-export function progressionTarget(last: LastPerformance | null | undefined, targetReps: string, unit: WeightUnit): ProgressionTarget | null {
-  const top = topOfRepRange(targetReps)
-  const bottom = bottomOfRepRange(targetReps)
-  if (top === null || bottom === null || !last?.sets.length || last.sets.some(set => set.durationSec)) return null
-  const heaviest = Math.max(...last.sets.map(set => set.weight ?? 0))
-  if (heaviest <= 0) return null
-  const current = displayWeightFromKg(heaviest, unit)
-  const done = last.sets.map(set => set.reps).join(', ')
-  if (last.sets.every(set => set.reps >= top)) {
-    // Whole pounds, or half kilograms, so the suggestion is a loadable number.
-    const precision = unit === 'lb' ? 1 : 0.5
-    const shown = Math.round((current + INCREMENT[unit]) / precision) * precision
-    return { weightKg: inputWeightToKg(shown, unit), reps: bottom, kind: 'increase', shown,
-      reason: `Last time every set reached ${top} reps (${done} at ${shownText(current, unit)}), so the load goes up.` }
-  }
-  const reps = last.sets.at(0)!.reps
-  return { weightKg: heaviest, reps: Math.max(1, reps), kind: 'repeat', shown: current,
-    reason: `Last time not every set reached ${top} reps (${done} at ${shownText(current, unit)}), so the load stays.` }
-}
-
-export function progressionHint(last: LastPerformance | null | undefined, targetReps: string, unit: WeightUnit): string | null {
-  const target = progressionTarget(last, targetReps, unit)
+export function progressionHint(progression: Progression | null | undefined, unit: WeightUnit): string | null {
+  const target = activeTarget(progression)
   if (!target) return null
-  return `${target.kind === 'increase' ? 'Try' : 'Repeat'} ${shownText(target.shown, unit)}`
+  const load = targetLoad(target, unit)
+  if (target.kind === 'build-time') return `Aim for ${target.durationSec} s`
+  if (target.kind === 'build-reps' || load === null) return `Aim for ${target.reps} reps`
+  if (target.kind === 'increase') return `Try ${amount(load, unit)}`
+  if (target.kind === 'stall') return `Drop to ${amount(load, unit)}`
+  return `Repeat ${amount(load, unit)}`
 }
 
-/** The increase over last time, in the display unit, for the chip. */
-export function increaseText(target: ProgressionTarget, last: LastPerformance, unit: WeightUnit): string {
-  const before = displayWeightFromKg(Math.max(...last.sets.map(set => set.weight ?? 0)), unit)
-  const step = Math.round((target.shown - before) * 10) / 10
-  return `+${shownText(step, unit)}`
+/** The change from last time's working load, for the chip ("+2.5 kg", "-7.5 kg"). */
+export function loadChangeText(target: Progression, last: LastPerformance, unit: WeightUnit): string | null {
+  const load = targetLoad(target, unit)
+  const before = Math.max(0, ...last.sets.map(set => set.weight ?? 0))
+  if (load === null || before <= 0) return null
+  const change = Math.round((load - displayWeightFromKg(before, unit)) * 100) / 100
+  if (change === 0) return null
+  return `${change > 0 ? '+' : '-'}${amount(Math.abs(change), unit)}`
+}
+
+/** The first set's starting values from the target, as input strings. */
+export function targetInputs(target: Progression, unit: WeightUnit): { reps: string, weight: string } | null {
+  const count = target.kind === 'build-time' ? target.durationSec : target.reps
+  if (!count) return null
+  const load = targetLoad(target, unit)
+  return { reps: String(count), weight: load === null ? '' : String(load) }
 }

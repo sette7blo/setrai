@@ -97,7 +97,8 @@ const ALLOWED_SERVER_FEATURE_IMPORTS = {
 
   sessions: new Set([
     'programs',
-    'exercises'
+    'exercises',
+    'profile'
   ]),
 
   body: new Set([]),
