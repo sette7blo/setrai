@@ -128,6 +128,11 @@ body:has(.live-overlay) { overflow: hidden; }
 .live-progression-chip { min-height: 28px; padding: 2px 10px; border: 1px solid var(--live-accent); border-radius: 999px; background: transparent; color: var(--live-accent); font: inherit; font-weight: var(--weight-medium); cursor: pointer; }
 .live-progression-panel { display: grid; gap: 8px; justify-items: start; margin-top: 8px; }
 .live-progression-undo { min-height: 36px; padding: 4px 12px; border: 1px solid var(--live-line); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.live-effort { display: grid; gap: 8px; margin: 14px 0 4px; padding-top: 12px; border-top: 1px solid var(--live-line); }
+.live-effort-label, .live-effort-note { margin: 0; color: var(--live-muted); font-size: var(--text-meta); }
+.live-effort-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.live-effort-choice { min-height: 44px; border: 1px solid var(--live-line); border-radius: 999px; background: transparent; color: var(--live-ink); font: inherit; cursor: pointer; }
+.live-effort-choice.is-selected { border-color: var(--live-accent); background: var(--live-tint); color: var(--live-ink); font-weight: var(--weight-medium); }
 .live-today-target { margin: -4px 0 14px; color: var(--live-muted); font-size: var(--text-meta); }
 .live-today-target strong { color: var(--live-ink); font-weight: var(--weight-medium); }
 .live-note { margin: 0 0 16px; color: var(--live-muted); font-size: var(--text-meta); line-height: 1.5; }

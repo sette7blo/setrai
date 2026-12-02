@@ -44,7 +44,7 @@ function model(): LiveModel {
 }
 function controls(rest: LiveActions['rest']): LiveActions {
   return { rest, jump() {}, addSet() {}, log() {}, edit() {}, finish() {}, discard() {},
-    startEmom() {}, pause() {}, seek() {}, render() {} }
+    startEmom() {}, pause() {}, seek() {}, render() {}, rateEffort() {} }
 }
 
 test('rest names the next prescribed move and completion instead of an impossible extra set', () => withDom(() => {

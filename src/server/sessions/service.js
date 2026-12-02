@@ -8,7 +8,7 @@ import {
   createProgramService
 } from '../programs/service.js'
 import { createProfileService } from '../profile/service.js'
-import { progressionTarget } from './progression.js'
+import { createProgressionQueries } from './progression-queries.js'
 import { normalizeLiveState, normalizeSetContext, validateSetLocation } from './live-state.js'
 
 function clientError(message, statusCode) {
@@ -46,6 +46,8 @@ export function createSessionService(db) {
   const exerciseService = createExerciseService(db)
   const programService = createProgramService(db)
   const profileService = createProfileService(db)
+  // getSession is a hoisted function declaration below.
+  const progression = createProgressionQueries({ repository, exerciseService, profileService, getSession: (id) => getSession(id) })
 
   function startSession(input = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -73,7 +75,6 @@ export function createSessionService(db) {
       throw clientError('Program not found', 404)
     }
 
-    const unit = profileService.getWeightUnit()
     const plannedExercises = program.exercises.map((entry) => {
       const lastSet = repository.latestCompletedSet(entry.exerciseSlug)
       const history = repository.recentPerformances(entry.exerciseSlug, 2)
@@ -83,7 +84,7 @@ export function createSessionService(db) {
         targetWeight: entry.targetWeight ?? lastSet?.weight ?? null,
         // Captured in the plan so a reload or a later session cannot change them.
         lastPerformance: history[0] ?? null,
-        progression: progressionTarget({ prescribed: entry.reps, history, exercise, unit }),
+        progression: progression.plannedTarget(entry, exercise, history),
         exercise
       }
     })
@@ -353,6 +354,8 @@ export function createSessionService(db) {
   }
 
   return {
+    exerciseTarget: progression.exerciseTarget,
+    nextTargets: progression.nextTargets,
     // Uploaded image URLs that workouts in progress still show from their plan.
     listActiveImageUrls: () => repository.listUnfinishedPlans()
       .flatMap((plan) => plan.match(/\/media\/exercises\/[A-Za-z0-9._-]+/g) ?? []),

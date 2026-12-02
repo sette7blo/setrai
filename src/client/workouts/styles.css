@@ -63,6 +63,11 @@
 .session-summary-meta { margin: 0; color: var(--color-muted); font-size: var(--text-body); line-height: 1.45; }
 .session-summary-map { display: grid; place-items: center; padding: var(--space-4); border: var(--border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); }
 .session-summary-map svg { display: block; width: min(100%, 18rem); height: auto; }
+.session-next-targets { padding: var(--space-4); border: var(--border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); }
+.session-next-targets[hidden] { display: none; }
+.session-next-targets h2 { margin: 0 0 var(--space-2); font-size: var(--text-title); font-weight: var(--weight-medium); }
+.session-next-targets ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.session-next-targets li { display: flex; justify-content: space-between; gap: var(--space-3); }
 .session-summary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .session-summary-actions .button { justify-content: center; min-height: 48px; }
 .session-summary-share { gap: 8px; }

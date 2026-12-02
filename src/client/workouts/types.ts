@@ -26,7 +26,16 @@ export interface ProgramExerciseApiPayload {
 // captured when the session started.
 export interface LastPerformance {
   finishedAt: string
+  effort?: Effort | null
   sets: { setNumber: number, reps: number, weight: number | null, durationSec: number | null }[]
+}
+
+export type Effort = 'easy' | 'good' | 'hard'
+
+/** A finished session's exercise and the target it gets next time. */
+export interface NextTarget extends Progression {
+  exerciseSlug: string
+  exerciseName: string
 }
 
 // The server's next-session target, captured when the session started.
@@ -201,6 +210,7 @@ export interface LiveRuntime {
   mode?: 'strength' | 'emom'
   exerciseIndex?: number
   setCounts?: Record<string, number>
+  efforts?: Record<string, Effort>
   restEndsAt?: number | null
   restDurationSec?: number
   restNextIndex?: number | null

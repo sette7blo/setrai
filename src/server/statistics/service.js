@@ -134,7 +134,9 @@ export function createStatisticsService(db, options = {}) {
     if (!exercise) return null
     return {
       exercise: { id: exercise.id, slug: exercise.slug, name: exercise.name },
-      ...calculateExerciseProgress(sessionService.listFinishedExerciseSets(slug))
+      ...calculateExerciseProgress(sessionService.listFinishedExerciseSets(slug)),
+      // Against the exercise's default rep range; null when progression is off.
+      progression: sessionService.exerciseTarget?.(slug, exercise.default_reps) ?? null
     }
   }
 

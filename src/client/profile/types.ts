@@ -9,6 +9,7 @@ export interface ProfileApiPayload {
   heightCm?: number | null
   targetWeightKg?: number | null
   timeZone?: string
+  progressionEnabled?: boolean
 }
 
 export interface Profile {
@@ -20,6 +21,7 @@ export interface Profile {
   heightCm: number | null
   targetWeightKg: number | null
   timeZone: string
+  progressionEnabled: boolean
 }
 
 export type ProfilePatch = Partial<Profile>

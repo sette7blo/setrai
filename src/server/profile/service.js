@@ -13,7 +13,8 @@ const PROFILE_KEYS = {
   equipment: 'profile.equipment',
   heightCm: 'profile.heightCm',
   targetWeightKg: 'profile.targetWeightKg',
-  timeZone: 'profile.timeZone'
+  timeZone: 'profile.timeZone',
+  progressionEnabled: 'profile.progressionEnabled'
 }
 
 const DEFAULT_PROFILE = {
@@ -26,7 +27,9 @@ const DEFAULT_PROFILE = {
   targetWeightKg: null,
   // IANA zone that decides which day and week a workout belongs to. Empty
   // until the web app first sets it from the browser; treated as UTC.
-  timeZone: ''
+  timeZone: '',
+  // Next-session targets, the effort prompt and the summary list.
+  progressionEnabled: true
 }
 
 const ALLOWED_FIELDS = new Set(
@@ -146,6 +149,11 @@ function normalizeField(field, value) {
     })
   }
 
+  if (field === 'progressionEnabled') {
+    if (typeof value !== 'boolean') throw clientError('progressionEnabled must be true or false')
+    return value
+  }
+
   if (field === 'timeZone') {
     const zone = trimString(value, 'timeZone', 64)
     if (zone && !isTimeZone(zone)) throw clientError('Invalid time zone')
@@ -197,6 +205,10 @@ export function createProfileService(db) {
     return getProfile().weightUnit
   }
 
+  function isProgressionEnabled() {
+    return getProfile().progressionEnabled !== false
+  }
+
   function getTrainingGoal() {
     return getProfile().trainingGoal
   }
@@ -219,6 +231,7 @@ export function createProfileService(db) {
     getEquipment,
     getTimeZone,
     getWeightUnit,
+    isProgressionEnabled,
     getTrainingGoal
   }
 }

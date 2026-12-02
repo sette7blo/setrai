@@ -31,6 +31,7 @@
 .live-rest .live-next-up strong { color: var(--live-ink); font-size: var(--text-section); font-weight: var(--weight-bold); font-stretch: var(--font-display-stretch); line-height: 1.15; }
 .live-rest .live-next-up span { color: var(--color-muted-strong); font-size: var(--text-meta); }
 .live-rest-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 340px); }
+.live-rest .live-effort { width: min(100%, 340px); margin: 0; padding-top: 0; border-top: 0; text-align: center; }
 .live-rest-actions .live-action { min-height: 52px; padding-inline: 12px; border-radius: var(--radius-md); white-space: nowrap; }
 .live-rest .live-clock { flex-shrink: 0; }
 @media (max-height: 600px) {

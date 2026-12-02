@@ -82,6 +82,10 @@ export function progressionTarget({ prescribed, history, exercise, unit = 'kg' }
   const current = toDisplay(now.heaviest, unit)
   const at = `${done} at ${loadText(current, unit)}`
 
+  if (now.sets.every(set => set.reps >= range.top) && latest.effort === 'hard') {
+    return { kind: 'repeat', weightKg: now.heaviest, reps: range.top, durationSec: null,
+      reason: `Every set reached ${range.top} reps (${at}), but you rated it hard, so the load stays.` }
+  }
   if (now.sets.every(set => set.reps >= range.top)) {
     const shown = round(current + step, precision)
     return { kind: 'increase', weightKg: toKg(shown, unit), reps: range.bottom, durationSec: null,

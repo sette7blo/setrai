@@ -13,7 +13,8 @@ export function normalizeProfile(payload: ProfileApiPayload): Profile {
     equipment: Array.isArray(payload.equipment) ? payload.equipment.filter((item): item is string => typeof item === 'string') : [],
     heightCm: Number.isFinite(Number(payload.heightCm)) && Number(payload.heightCm) > 0 ? Number(payload.heightCm) : null,
     targetWeightKg: Number.isFinite(Number(payload.targetWeightKg)) && Number(payload.targetWeightKg) > 0 ? Number(payload.targetWeightKg) : null,
-    timeZone: typeof payload.timeZone === 'string' ? payload.timeZone : ''
+    timeZone: typeof payload.timeZone === 'string' ? payload.timeZone : '',
+    progressionEnabled: payload.progressionEnabled !== false
   }
 }
 
