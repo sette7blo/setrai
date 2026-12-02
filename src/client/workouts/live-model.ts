@@ -9,6 +9,8 @@ export interface LiveModel {
   unit: WeightUnit
   busy: boolean
   openInstructions: Set<string>
+  /** Exercises whose progression chip is expanded to show its reason. */
+  openProgression?: Set<string>
   drafts: Map<string, { reps: string; weight: string }>
   intervalPage: number
   error: string

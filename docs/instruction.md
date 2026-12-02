@@ -433,7 +433,12 @@ The selected image size is a device-local presentation preference, retained
 across exercise changes and reloads. Compact mobile spacing prioritizes the
 image, prescription, set worksheet, and primary action on one screen; longer
 plans and expanded technique instructions remain scrollable.
-Target values remain on one line, and exercise/interval markers display their actual numbers. Logged sets
+Target values remain on one line, and exercise/interval markers display their actual numbers.
+When an exercise has history, the first set starts from a double-progression
+target: one load step more when every set last time reached the top of the rep
+range (reps start again from the bottom), otherwise last time's load and reps.
+The target shows above the sets ("Today: 82.5 kg x 8-12"); an increase is
+marked by a chip that explains the reason and can restore last time's numbers. Logged sets
 can be corrected or deleted; adding a set persists across reloads. Reps and load
 carry forward from the previous set, with load displayed in the saved kg/lb unit.
 
