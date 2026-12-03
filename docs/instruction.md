@@ -489,8 +489,10 @@ and a longer 1175 Hz final cue use the same audible envelope as Workstr.
 While a live session is open and visible, Setrai requests a screen wake lock and
 falls back to the iOS-compatible media technique when the native API is unavailable
 (including non-HTTPS self-hosted origins). The lock is retried on the first training
-interaction, reacquired after returning to the foreground, and released when leaving
-or completing the session.
+interaction, released while the page is hidden and reacquired after returning to
+the foreground, and released when leaving or completing the session. The fallback
+video is unloaded rather than paused on release, so iOS does not keep it on the
+lock screen.
 
 The header End control discards an active session after confirmation; finishing
 preserves logged work in history. Completed sessions cannot be discarded through

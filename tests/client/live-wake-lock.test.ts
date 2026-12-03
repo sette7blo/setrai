@@ -61,3 +61,55 @@ test('live wake lock waits for visibility and permits retry after denial', async
     Object.defineProperty(globalThis, 'document', { configurable: true, value: original })
   }
 })
+
+class FakeVideoNoSleep extends FakeNoSleep {
+  unloads = 0
+  readonly noSleepVideo = {
+    replaceChildren: () => undefined,
+    removeAttribute: () => undefined,
+    load: () => { this.unloads++ }
+  } as unknown as HTMLVideoElement
+}
+
+test('ending the session unloads the fallback video so iOS drops it from the lock screen', async () => {
+  await withDocument(false, async () => {
+    const made: FakeVideoNoSleep[] = []
+    const wakeLock = createLiveWakeLock(() => { made.push(new FakeVideoNoSleep()); return made[made.length - 1] })
+    await wakeLock.enable()
+    wakeLock.disable()
+    assert.equal(made[0].unloads, 1)
+    assert.equal(made[0].disables, 1)
+    assert.equal(made.length, 1)
+  })
+})
+
+test('a hidden page unloads the video and the next enable plays a fresh one', async () => {
+  await withDocument(false, async () => {
+    const made: FakeVideoNoSleep[] = []
+    const wakeLock = createLiveWakeLock(() => { made.push(new FakeVideoNoSleep()); return made[made.length - 1] })
+    await wakeLock.enable()
+    wakeLock.suspend()
+    assert.equal(made[0].unloads, 1)
+    assert.equal(made.length, 2)
+    await wakeLock.enable()
+    assert.equal(made[1].enables, 1)
+    assert.equal(made[1].isEnabled, true)
+    wakeLock.disable()
+    wakeLock.suspend()
+    assert.equal(made.length, 2)
+  })
+})
+
+test('with the Wake Lock API suspending releases the lock and enable takes it again', async () => {
+  await withDocument(false, async () => {
+    let made = 0
+    const controller = new FakeNoSleep()
+    const wakeLock = createLiveWakeLock(() => { made++; return controller })
+    await wakeLock.enable()
+    wakeLock.suspend()
+    assert.equal(controller.isEnabled, false)
+    await wakeLock.enable()
+    assert.equal(controller.enables, 2)
+    assert.equal(made, 1)
+  })
+})
