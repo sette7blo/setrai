@@ -86,7 +86,7 @@ function runSession(root: HTMLElement, model: LiveModel): void {
     audio.close()
   }
   function visible() {
-    if (document.hidden) audio.background()
+    if (document.hidden) { audio.background(); wakeLock.suspend() }
     else { void audio.resume().then(() => syncAudio()); void wakeLock.enable(); tick() }
   }
   function render() {

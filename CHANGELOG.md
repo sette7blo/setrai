@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- A live session no longer leaves a "No Sleep" clip on the iPhone lock screen: the silent video that keeps the screen on is unloaded when the session ends and while the app is hidden, and started again on return.
+
 ## [v0.12.0] — 2026-12-02
 
 - Fixed: opening Library → Programs from another tab showed no programs until the filter was opened and closed.
