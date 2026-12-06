@@ -127,13 +127,8 @@ const ALLOWED_SERVER_FEATURE_IMPORTS = {
 
   backup: new Set([]),
 
-  ai: new Set([
-    'exercises',
-    'programs',
-    'sessions',
-    'statistics',
-    'recovery'
-  ]),
+  // The provider only; the features that use it pass in what to send.
+  ai: new Set([]),
 
   auth: new Set([])
 }

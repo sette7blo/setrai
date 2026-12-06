@@ -2,7 +2,8 @@ import { apiClient } from '../shared/api/client.js'
 import type { Capabilities } from '../shared/api/types.js'
 
 const DEFAULT_CAPABILITIES: Capabilities = {
-  ai: false
+  ai: false,
+  aiImage: false
 }
 
 function readCapability(value: unknown): boolean {
@@ -16,8 +17,10 @@ export function parseCapabilities(input: unknown): Capabilities {
 
   const record = input as Record<string, unknown>
 
+  const ai = readCapability(record.ai)
   return {
-    ai: readCapability(record.ai)
+    ai,
+    aiImage: ai && readCapability(record.aiImage)
   }
 }
 

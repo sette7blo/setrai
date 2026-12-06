@@ -45,8 +45,7 @@ try {
     return response.json()
   }
   const capabilities = await json('/api/capabilities')
-  assert.equal(capabilities.ai, false)
-  assert.deepEqual(Object.keys(capabilities), ['ai'])
+  assert.deepEqual(capabilities, { ai: false, aiImage: false })
   const html = await (await fetch(base)).text()
   const script = html.match(/src="([^" ]+\.js)"/)?.[1]
   assert.ok(script, 'built client HTML references a JavaScript bundle')

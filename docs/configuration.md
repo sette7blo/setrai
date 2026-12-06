@@ -284,218 +284,50 @@ Yes
 
 # 7. AI configuration
 
-AI is an optional Setrai capability.
-
-The initial preferred provider is self-hosted Ollama.
-
----
-
-## `AI_ENABLED`
-
-**No AI feature exists yet, so this setting has no effect** and
-`GET /api/capabilities` reports `"ai": false`. The rest of this section
-describes the intended behaviour. The example `.env` uses `false`.
-
-Example:
-
-```env
-AI_ENABLED=true
-```
-
-Controls whether AI functionality is available.
-
-Recommended default:
-
-```text
-true
-```
-
-for Setrai's AI-native deployment model, provided a valid provider is configured.
-
-A deployment may explicitly disable it:
-
-```env
-AI_ENABLED=false
-```
-
-When disabled:
-
-- AI provider initialization should not occur unnecessarily;
-- AI Coach UI should be hidden or unavailable;
-- AI-generated features should fall back to deterministic Setrai behavior where supported.
-
-Secret:
-
-```text
-No
-```
-
-Restart required:
-
-```text
-Yes
-```
-
----
-
-## `AI_PROVIDER`
-
-Example:
-
-```env
-AI_PROVIDER=ollama
-```
-
-Selects the AI backend.
-
-Initial supported value:
-
-```text
-ollama
-```
-
-Future values may include other local or remote providers.
-
-Required when:
-
-```env
-AI_ENABLED=true
-```
-
-Secret:
-
-```text
-No
-```
-
-Restart required:
-
-```text
-Yes
-```
-
----
-
-## `AI_MODEL`
-
-Example:
-
-```env
-AI_MODEL=qwen3
-```
-
-Defines the model requested from the configured AI provider.
-
-No hardcoded model should be assumed when the provider requires explicit selection unless Setrai defines a documented default.
-
-Secret:
-
-```text
-No
-```
-
-Restart required:
-
-```text
-Usually yes
-```
-
----
-
-## `OLLAMA_URL`
-
-Example:
-
-```env
-OLLAMA_URL=http://ollama:11434
-```
-
-Defines the Ollama API endpoint.
-
-Common Docker deployment:
-
-```text
-http://ollama:11434
-```
-
-Common host deployment:
-
-```text
-http://127.0.0.1:11434
-```
-
-Secret:
-
-```text
-No
-```
-
-Restart required:
-
-```text
-Yes
-```
-
----
-
-## `AI_API_KEY`
-
-Example:
-
-```env
-AI_API_KEY=
-```
-
-Reserved for AI providers that require an API key.
-
-Ollama typically does not require this.
-
-Secret:
-
-```text
-Yes
-```
-
-Must never be returned to the browser.
-
-Restart required:
-
-```text
-Yes
-```
+AI is an optional Setrai capability and is off by default. Setrai talks to any
+OpenAI-compatible provider: a hosted one or a local Ollama
+(`http://ollama:11434/v1`). The same settings as Platai's, so one provider key
+can serve both apps. Core training never needs AI.
+
+| Variable | Default | Secret | Purpose |
+|---|---|---|---|
+| `AI_ENABLED` | `false` | No | Turns the AI features on |
+| `AI_BASE_URL` | empty | No | The provider's OpenAI-compatible base URL, e.g. `https://api.x.ai/v1` |
+| `AI_API_KEY` | empty | Yes | Sent as a Bearer token; empty for a local provider without a key |
+| `AI_TEXT_MODEL` | empty | No | Chat model for the coach |
+| `AI_IMAGE_MODEL` | empty | No | Image model for exercise pictures; empty turns pictures off |
+
+All of them need a restart.
+
+The text model is called through `POST /chat/completions` with a JSON answer.
+Pictures use `POST /images/generations`, or `POST /images/edits` with a
+reference picture sent as a JSON data URL (not multipart) and
+`aspect_ratio: "4:3"`. This is the form xAI's `grok-imagine-image` takes; a
+provider that only accepts multipart edits cannot make exercise pictures.
+
+The key never leaves the server: it is not logged, not returned to the browser
+and is removed from provider error messages.
+
+Settings from earlier versions, `AI_PROVIDER`, `AI_MODEL` and `OLLAMA_URL`, are
+ignored and can be deleted.
 
 ---
 
 # 8. AI capability behavior
 
-When:
-
-```env
-AI_ENABLED=false
-```
-
-the server capability response should contain:
+`GET /api/capabilities` returns:
 
 ```json
-{
-  "ai": false
-}
+{ "ai": true, "aiImage": true }
 ```
 
-When enabled and successfully initialized:
+- `ai` is true when `AI_ENABLED=true` and both `AI_BASE_URL` and
+  `AI_TEXT_MODEL` are set;
+- `aiImage` is true when `ai` is and `AI_IMAGE_MODEL` is set.
 
-```json
-{
-  "ai": true
-}
-```
-
-If configuration is enabled but invalid, Setrai should either:
-
-- fail startup when the invalid configuration creates an unsafe state; or
-- mark the capability unavailable with a safe diagnostic.
-
-The exact behavior should remain consistent across optional integrations.
+These say the provider is configured, not that it is reachable. A failed call
+gives a clear error (`503` when not configured, `502` or `504` when the provider
+fails) and changes nothing.
 
 ---
 
@@ -552,7 +384,7 @@ Example:
 AI_ENABLED=true
 ```
 
-but Ollama is offline.
+but the provider is offline.
 
 The implementation may therefore eventually expose states such as:
 
@@ -696,25 +528,12 @@ A public deployment needs authenticated HTTPS proxy access or a VPN; the
 `SETRAI_AUTH_ENABLED` flag does not implement HTTP authentication yet. API keys
 from Settings authenticate other apps, but the web app itself still has no login.
 
-If Ollama runs as another Compose service:
-
-```yaml
-services:
-  setrai:
-    depends_on:
-      - ollama
-
-  ollama:
-    image: ollama/ollama
-```
-
-Then:
+If Ollama runs as another Compose service, point Setrai at its
+OpenAI-compatible endpoint:
 
 ```env
-OLLAMA_URL=http://ollama:11434
+AI_BASE_URL=http://ollama:11434/v1
 ```
-
-may be used.
 
 ---
 
@@ -824,12 +643,8 @@ If:
 AI_ENABLED=true
 ```
 
-validate:
-
-```text
-AI_PROVIDER exists
-provider-specific required values exist
-```
+the AI features stay unavailable until `AI_BASE_URL` and `AI_TEXT_MODEL` are
+set as well.
 
 If:
 

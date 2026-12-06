@@ -712,25 +712,14 @@ Potential AI functions include:
 
 # 19. AI providers
 
-Setrai should support a provider abstraction.
+Setrai talks to any OpenAI-compatible provider, hosted or self-hosted (Ollama
+serves the same API at `/v1`), with the settings in `docs/configuration.md`
+section 7: `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL` and, for exercise
+pictures, `AI_IMAGE_MODEL`. They match Platai's, so one provider can serve both.
 
-A primary use case is self-hosted inference through:
-
-```text
-Ollama
-```
-
-Example configuration:
-
-```env
-AI_ENABLED=true
-AI_PROVIDER=ollama
-OLLAMA_URL=http://ollama:11434
-AI_MODEL=
-```
-
-The architecture should allow additional providers later without rewriting core
-training features.
+Only `src/server/ai/` calls the provider. It holds no prompts and reads no
+data; the features that use it decide what to send and check what comes back.
+`GET /api/capabilities` reports `ai` (text) and `aiImage` (pictures).
 
 ---
 
@@ -790,7 +779,8 @@ Response:
 
 ```json
 {
-  "ai": true
+  "ai": true,
+  "aiImage": true
 }
 ```
 
@@ -965,7 +955,7 @@ wallet functions fail gracefully
 training continues
 ```
 
-If Ollama is unavailable:
+If the AI provider is unavailable:
 
 ```text
 AI functions fail gracefully

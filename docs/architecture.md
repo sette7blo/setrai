@@ -402,58 +402,19 @@ The client must not infer capabilities from unrelated conditions.
 
 ## 11. AI architecture
 
-AI is an optional server-side capability.
-
-Expected location:
+AI is an optional server-side capability, split in two:
 
 ```text
-src/server/ai/
+src/server/ai/      the provider: an OpenAI-compatible client and service,
+                    no prompts, no data, no feature imports
+AI features         the coach and exercise pictures: build the prompts, read
+                    training data through service contracts, validate the
+                    answer, and write only through the owning services
 ```
 
-Recommended structure:
-
-```text
-provider.ts
-ollama.ts
-coach.ts
-prompts.ts
-routes.ts
-```
-
-The AI module must not own canonical training data.
-
-It should request training information through service contracts.
-
-Example:
-
-```text
-AI coach
-   ↓
-session service
-program service
-exercise service
-recovery service
-```
-
-AI providers must be isolated behind a provider interface.
-
-Example:
-
-```ts
-interface AiProvider {
-  generateText(request: AiRequest): Promise<AiResponse>
-}
-```
-
-This allows different backends such as:
-
-```text
-Ollama
-other local providers
-optional remote providers
-```
-
-without changing the rest of Setrai.
+The AI module must not own canonical training data. One protocol (OpenAI
+chat completions and images) covers hosted providers and a local Ollama, so
+there is no per-provider adapter.
 
 AI must remain optional.
 

@@ -834,7 +834,7 @@ reps do not override the current goal-based target reps or rest.
 
 ---
 
-# 17. AI server feature
+# 17. AI provider
 
 ## Location
 
@@ -844,50 +844,23 @@ src/server/ai/
 
 ## Owns
 
-- AI provider abstraction;
-- Ollama integration;
-- optional remote-provider adapters;
-- prompt construction;
-- AI Coach orchestration;
-- program generation;
-- workout generation;
-- training analysis;
-- natural-language fitness interactions.
+- the connection to an OpenAI-compatible provider in `client.js`: chat
+  completions with a JSON answer, pictures from a prompt
+  (`/images/generations`) and pictures that follow a reference picture
+  (`/images/edits`, JSON with a data URL), timeouts, and error messages with
+  the key removed;
+- `service.js`: `createAiService(config.ai)` with `textReady`, `imageReady`,
+  `answerJson({ system, messages })` and `picture({ prompt, reference,
+  aspectRatio })`; `503` when not configured.
 
-## Typical files
+## Must not
 
-```text
-provider.ts
-ollama.ts
-coach.ts
-prompts.ts
-routes.ts
-types.ts
-```
+- hold prompts or decide what data is sent; the features that use it do;
+- read the database or import any other feature;
+- log or return the API key.
 
-## May depend on
-
-Documented service contracts from:
-
-```text
-exercises
-programs
-sessions
-statistics
-recovery
-profile/preferences
-```
-
-## Must not depend on
-
-- raw database internals when a service contract exists;
-- client code.
-
-## Important rule
-
-AI owns generated interpretation and suggestions.
-
-AI does not own canonical training data.
+The AI features themselves (the coach and exercise pictures) are built on this
+service and documented with their own module.
 
 ---
 
@@ -1345,10 +1318,11 @@ Feature tests should load only the smallest practical dependency set.
 
 Capability evaluation belongs on the server.
 
-Example capabilities:
+Capabilities:
 
 ```text
-ai
+ai        a provider and text model are configured
+aiImage   an image model is configured as well
 ```
 
 Server configuration determines whether a capability is enabled.
