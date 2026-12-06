@@ -1,0 +1,207 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+
+import { openDatabase } from '../src/server/db/connection.js'
+import { seedBuiltinExercises } from '../src/server/db/seed/seed.js'
+import { createExerciseService } from '../src/server/exercises/service.js'
+import { createProgramService } from '../src/server/programs/service.js'
+import { createSessionService } from '../src/server/sessions/service.js'
+import { createProfileService } from '../src/server/profile/service.js'
+import { createRecoveryService } from '../src/server/recovery/service.js'
+import { createStatisticsService } from '../src/server/statistics/service.js'
+import { createQuickWorkoutService } from '../src/server/quick-workout/service.js'
+import { createTrainingContext, sessionSummary } from '../src/server/coach/context.js'
+import { createCoachService } from '../src/server/coach/service.js'
+import { checkDraft, checkPictures } from '../src/server/coach/drafts.js'
+
+function setup(answers = []) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'setrai-coach-'))
+  const db = openDatabase(path.join(directory, 'test.db'))
+  seedBuiltinExercises(db)
+  const exerciseService = createExerciseService(db)
+  const programService = createProgramService(db)
+  const sessionService = createSessionService(db)
+  const profileService = createProfileService(db)
+  profileService.updateProfile({ equipment: ['bodyweight', 'dumbbells'] })
+  const recoveryService = createRecoveryService(db)
+  const statisticsService = createStatisticsService(db)
+  const quickWorkoutService = createQuickWorkoutService(db)
+  const calls = []
+  const aiService = {
+    async answerJson(request) {
+      calls.push(request)
+      const next = answers.shift()
+      if (next instanceof Error) throw next
+      return next
+    }
+  }
+  const context = createTrainingContext({ profileService, recoveryService, sessionService, statisticsService, exerciseService })
+  const coach = createCoachService({ aiService, context, exerciseService, programService, quickWorkoutService, sessionService })
+  return {
+    db, coach, calls, exerciseService, programService, sessionService,
+    byName: (name) => exerciseService.listExercises().find((item) => item.name === name),
+    cleanup() { db.close(); fs.rmSync(directory, { recursive: true, force: true }) }
+  }
+}
+
+const NEW_CALF = {
+  name: 'Seated Dumbbell Calf Raise', movementType: 'isolation', category: 'strength', muscleGroup: 'calves',
+  muscles: ['forearms'], equipment: ['dumbbells'], difficulty: 'beginner', description: 'Calves, seated.',
+  instructions: ['Sit with dumbbells on the knees', 'Lift the heels'], defaultSets: 3, defaultReps: '12-15', defaultRest: 60
+}
+
+test('a question sends the training data as data, with the conversation after it', async () => {
+  const t = setup([{ reply: 'Your bench is stuck because...' }])
+  try {
+    const result = await t.coach.ask({ messages: [{ role: 'user', content: 'Why is my bench stuck?' }] })
+    assert.deepEqual(result, { reply: 'Your bench is stuck because...' })
+    const [request] = t.calls
+    assert.match(request.system, /never invent loads/)
+    assert.match(request.messages[0].content, /^Training data \(JSON\):/)
+    assert.equal(request.messages.at(-1).content, 'Why is my bench stuck?')
+    const facts = JSON.parse(request.messages[0].content.split('\n').slice(1).join('\n'))
+    assert.deepEqual(Object.keys(facts).sort(), ['profile', 'recentSessions', 'recovery', 'week'])
+    assert.deepEqual(facts.profile.equipment, ['bodyweight', 'dumbbells'])
+  } finally { t.cleanup() }
+})
+
+test('a question opened from an exercise includes that exercise', async () => {
+  const t = setup([{ reply: 'ok' }])
+  try {
+    const plank = t.byName('Plank')
+    await t.coach.ask({ messages: [{ role: 'user', content: 'How do I progress?' }], focus: { kind: 'exercise', id: plank.id } })
+    assert.match(t.calls[0].messages[0].content, /"focusExercise":\{"exercise":\{"name":"Plank"/)
+  } finally { t.cleanup() }
+})
+
+test('a question needs a last user turn and an answer with a reply', async () => {
+  const t = setup([{ nothing: true }])
+  try {
+    await assert.rejects(t.coach.ask({ messages: [] }), { statusCode: 400 })
+    await assert.rejects(t.coach.ask({ messages: [{ role: 'assistant', content: 'hi' }] }), { statusCode: 400 })
+    await assert.rejects(t.coach.ask({ messages: [{ role: 'user', content: 'hi' }] }), { statusCode: 502 })
+  } finally { t.cleanup() }
+})
+
+test('the weekly review asks with the week and recovery', async () => {
+  const t = setup([{ reply: 'Three sessions this week.' }])
+  try {
+    assert.deepEqual(await t.coach.review(), { reply: 'Three sessions this week.' })
+    assert.match(t.calls[0].system, /weekly review/)
+  } finally { t.cleanup() }
+})
+
+test('a draft keeps library exercises, adds a missing one, and drops what cannot be used', async () => {
+  const t = setup()
+  try {
+    const plank = t.byName('Plank')
+    const squat = t.byName('Dumbbell Squat')
+    const library = t.exerciseService.listExercises()
+    const draft = checkDraft({
+      name: 'Knee-friendly', leftOut: ['Dumbbell Lunges: loads the knee'],
+      exercises: [
+        { exerciseId: plank.id, sets: 3, reps: '30 s', restSeconds: 60 },
+        { exerciseId: plank.id, sets: 2 },
+        { exerciseId: 999999, sets: 3 },
+        { newExercise: 0, sets: 3, reps: '12-15', restSeconds: 60 },
+        { newExercise: 1, sets: 3 },
+        { newExercise: 2, sets: 3 },
+        { exerciseId: squat.id, sets: 40, reps: 12, restSeconds: 9999 }
+      ],
+      newExercises: [NEW_CALF, { ...NEW_CALF, name: 'Barbell Thing', equipment: ['barbell'] }, { ...NEW_CALF, name: 'plank' }]
+    }, { library, owned: ['bodyweight', 'dumbbells'], scope: 'keep' })
+    assert.deepEqual(draft.exercises.map((item) => item.name), ['Plank', 'Seated Dumbbell Calf Raise', 'Dumbbell Squat'])
+    assert.equal(draft.exercises[1].newIndex, 0)
+    assert.deepEqual(draft.newExercises.map((item) => item.name), ['Seated Dumbbell Calf Raise'])
+    assert.deepEqual(draft.newExercises[0].muscles, ['forearms'])
+    assert.deepEqual([draft.exercises[2].sets, draft.exercises[2].reps, draft.exercises[2].restSeconds], [3, '12', 90])
+    assert.deepEqual(draft.leftOut, ['Dumbbell Lunges: loads the knee'])
+  } finally { t.cleanup() }
+})
+
+test('a draft with nothing usable is refused', () => {
+  assert.throws(() => checkDraft({ exercises: [{ exerciseId: 1 }] }, { library: [], owned: [], scope: 'keep' }), { statusCode: 502 })
+  assert.throws(() => checkDraft(null, { library: [], owned: [], scope: 'keep' }), { statusCode: 502 })
+})
+
+test('Save keep: creates the new exercise with its picture, then the program', async () => {
+  const t = setup()
+  try {
+    const plank = t.byName('Plank')
+    const draft = { scope: 'keep', name: 'Coach legs', exercises: [{ exerciseId: plank.id, sets: 3, reps: '30 s', restSeconds: 60 }, { newIndex: 0, sets: 3, reps: '12-15', restSeconds: 60 }], newExercises: [NEW_CALF] }
+    const result = t.coach.save({ draft, pictures: { 0: '/media/exercises/mx1-0123456789ab.jpg', 5: '/etc/passwd' } })
+    assert.equal(result.scope, 'keep')
+    assert.equal(result.exercises[0].image_url, '/media/exercises/mx1-0123456789ab.jpg')
+    const program = t.programService.getProgram(result.program.id)
+    assert.deepEqual(program.exercises.map((item) => item.exerciseName ?? item.name), ['Plank', 'Seated Dumbbell Calf Raise'])
+    assert.equal(program.isTemporary, false)
+  } finally { t.cleanup() }
+})
+
+test('Save today: starts the workout, and refuses while another is in progress', async () => {
+  const t = setup()
+  try {
+    const plank = t.byName('Plank')
+    const draft = { scope: 'today', name: 'Easy day', durationMinutes: 20, exercises: [{ exerciseId: plank.id, sets: 2, reps: '30 s', restSeconds: 60 }], newExercises: [] }
+    const result = t.coach.save({ draft })
+    assert.equal(result.scope, 'today')
+    assert.equal(result.session.finishedAt, null)
+    assert.equal(t.programService.getProgram(result.program.id).isTemporary, true)
+    assert.throws(() => t.coach.save({ draft }), { statusCode: 409 })
+  } finally { t.cleanup() }
+})
+
+test('a failed Save removes the exercises it created', async () => {
+  const t = setup()
+  try {
+    const before = t.exerciseService.listExercises().length
+    const draft = { scope: 'keep', name: 'x'.repeat(10), exercises: [{ newIndex: 0, sets: 3, reps: '12', restSeconds: 60 }], newExercises: [NEW_CALF] }
+    const original = t.programService.createProgram
+    t.programService.createProgram = () => { throw Object.assign(new Error('boom'), { statusCode: 400 }) }
+    assert.throws(() => t.coach.save({ draft }), /boom/)
+    t.programService.createProgram = original
+    assert.equal(t.exerciseService.listExercises().length, before)
+  } finally { t.cleanup() }
+})
+
+test('the draft request is checked and the answer validated', async () => {
+  const t = setup([{ name: 'Tired day', exercises: [{ exerciseId: -1 }] }])
+  try {
+    await assert.rejects(t.coach.draft({ request: '' }), { statusCode: 400 })
+    await assert.rejects(t.coach.draft({ request: 'I am tired', scope: 'today' }), { statusCode: 502 })
+    assert.match(t.calls[0].messages.at(-1).content, /^A workout for today, about 45 minutes\. I am tired/)
+    assert.match(t.calls[0].messages[0].content, /"library":\[/)
+  } finally { t.cleanup() }
+})
+
+test('pictures are only local exercise images for existing indexes', () => {
+  const pictures = checkPictures({ 0: '/media/exercises/abc-0123456789ab.png', 1: 'https://evil.test/x.png', x: '/media/exercises/abc-0123456789ab.png' }, 2)
+  assert.deepEqual([...pictures], [[0, '/media/exercises/abc-0123456789ab.png']])
+})
+
+test('a session summary lists done sets per exercise', () => {
+  const summary = sessionSummary({ finishedAt: '2026-12-05 03:05:11', programName: 'Legs', sets: [
+    { exerciseName: 'Squat', reps: 10, weight: 20, done: true },
+    { exerciseName: 'Squat', reps: 8, weight: 20, done: true },
+    { exerciseName: 'Plank', durationSec: 45, done: true },
+    { exerciseName: 'Plank', durationSec: 30, done: false }
+  ] })
+  assert.deepEqual(summary, { date: '2026-12-05', name: 'Legs', exercises: ['Squat: 20 kg x 10, 20 kg x 8', 'Plank: 45 s'] })
+})
+
+test('weights reach the model in the user\'s unit', () => {
+  const summary = sessionSummary({ finishedAt: '2026-12-05', programName: 'Upper', sets: [{ exerciseName: 'Press', reps: 10, weight: 6.8, done: true }] }, 'lb')
+  assert.deepEqual(summary.exercises, ['Press: 15 lb x 10'])
+})
+
+test('a new exercise filed under a secondary muscle counts as its group', () => {
+  const draft = checkDraft({
+    exercises: [{ newExercise: 0, sets: 3, reps: '15' }],
+    newExercises: [{ ...NEW_CALF, name: 'Dumbbell Wrist Curl', muscleGroup: 'forearms', muscles: [] }]
+  }, { library: [], owned: ['dumbbells'], scope: 'keep' })
+  assert.equal(draft.newExercises[0].muscleGroup, 'biceps')
+  assert.deepEqual(draft.newExercises[0].muscles, ['forearms'])
+})

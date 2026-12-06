@@ -882,12 +882,28 @@ src/client/coach/
   equipment, instructions }` in, `201 { imageUrl, position }` out; the picture
   is stored like an upload and attached to nothing;
 - the client picture maker in `src/client/coach/picture-maker.ts`, shown only
-  when `aiImage` is available and used by the exercise editor.
+  when `aiImage` is available and used by the exercise editor;
+- the coach (instruction.md 18.1): `context.js` gathers the training context
+  from the profile, recovery, sessions, statistics and exercise services
+  (weights in the user's unit); `prompts.js`; `drafts.js` checks a draft
+  against the library, owned equipment and the taxonomy (`checkDraft`,
+  `checkPictures`); `service.js` has `ask`, `review`, `draft` and `save`, where
+  Save creates new exercises then the program or today's started workout and
+  removes the exercises again if a later step fails;
+- routes `POST /api/coach/ask` (`{ messages, focus }` to `{ reply }`),
+  `/review`, `/draft` (`{ request, scope, durationMinutes }` to `{ draft }`)
+  and `/save` (`{ draft, pictures }` to `201 { scope, program, session? }`);
+- the client: the floating button with its scroll rule in `button.ts` and
+  `fab-scroll.ts`, the sheet in `sheet.ts`, the conversation in
+  `chat-view.ts`, planning and the draft review in `plan-view.ts`, and
+  `styles.css`; mounted by the app shell when `ai` is available.
 
 ## May depend on
 
-Nothing by import: `src/server/index.js` passes in the AI service and the
-exercise image store. Client: the app capabilities, exercise image helpers.
+Nothing by import: `src/server/index.js` passes in the AI service, the
+exercise image store and the profile, recovery, sessions, statistics,
+exercise, program and Quick Workout services. Client: the app capabilities and
+navigation icons, exercise image helpers, the shared sheet styles.
 
 ## Must not
 

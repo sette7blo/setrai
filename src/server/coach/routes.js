@@ -20,11 +20,29 @@ export function pictureInput(body) {
   }
 }
 
-export function createCoachRoutes({ pictureMaker }) {
+export function createCoachRoutes({ pictureMaker, coachService }) {
   async function handle(req, res, url) {
-    if (req.method === 'POST' && url.pathname === '/api/coach/picture') {
+    if (req.method !== 'POST' || !url.pathname.startsWith('/api/coach/')) return false
+    const action = url.pathname.slice('/api/coach/'.length)
+    if (action === 'picture') {
       const exercise = pictureInput(await readJsonBody(req))
       sendJson(res, 201, await pictureMaker.makePicture(exercise))
+      return true
+    }
+    if (action === 'ask') {
+      sendJson(res, 200, await coachService.ask(await readJsonBody(req)))
+      return true
+    }
+    if (action === 'review') {
+      sendJson(res, 200, await coachService.review())
+      return true
+    }
+    if (action === 'draft') {
+      sendJson(res, 200, await coachService.draft(await readJsonBody(req)))
+      return true
+    }
+    if (action === 'save') {
+      sendJson(res, 201, coachService.save(await readJsonBody(req)))
       return true
     }
     return false

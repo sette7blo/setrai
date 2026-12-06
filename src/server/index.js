@@ -64,6 +64,8 @@ import { createAuthRoutes } from './auth/routes.js'
 import { createAiService } from './ai/service.js'
 import { createPictureMaker } from './coach/pictures.js'
 import { createCoachRoutes } from './coach/routes.js'
+import { createCoachService } from './coach/service.js'
+import { createTrainingContext } from './coach/context.js'
 import { assertSameOriginWrite, sendJson } from './shared/http.js'
 import {
   handleStaticClientRoute
@@ -120,6 +122,14 @@ const backupRoutes =
 // AI features. A picture is stored like an upload: the orphan sweep removes
 // it if no exercise is saved with it.
 const coachRoutes = createCoachRoutes({
+  coachService: createCoachService({
+    aiService,
+    context: createTrainingContext({ profileService, recoveryService, sessionService, statisticsService, exerciseService }),
+    exerciseService,
+    programService,
+    quickWorkoutService,
+    sessionService
+  }),
   pictureMaker: createPictureMaker({
     aiService,
     referencesDir: fileURLToPath(new URL('./coach/references', import.meta.url)),

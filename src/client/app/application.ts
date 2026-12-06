@@ -13,7 +13,8 @@ import { currentPath, primaryNavPath } from './router.js'
 import { errorState } from './shell-states.js'
 import { installMenuNavigation } from './menu-navigation.js'
 import { createRouteTransition } from './route-transition.js'
-import { loadCapabilities } from './capabilities.js'
+import { currentCapabilities, loadCapabilities } from './capabilities.js'
+import { createCoachButton } from '../coach/button.js'
 import { bottomNavigation, nowTrainingBar, sidebar, topBar } from './shell-navigation.js'
 import { renderTodayPage } from './today-page.js'
 
@@ -94,6 +95,10 @@ async function renderShell(root: HTMLElement, active?: { id: number, programName
   main.append(bar.element, container)
   const training = nowTrainingBar(active)
   frame.append(sidebar(activePath), main, training.element, bottomNavigation(activePath))
+  // The coach, on every page while AI is available.
+  const coach = currentCapabilities().ai ? createCoachButton() : null
+  const activeSessionPath = (): string | null => (training.element.hidden ? null : training.element.getAttribute('href'))
+  if (coach) frame.append(coach.element)
   root.append(frame)
   window.addEventListener('setrai:session-change', () => { void training.refresh() })
 
@@ -113,9 +118,11 @@ async function renderShell(root: HTMLElement, active?: { id: number, programName
     if (committed) {
       container = committed
       bar.update(currentPath(), container)
+      coach?.update(currentPath(), activeSessionPath())
     }
   })
   bar.update(currentPath(), container)
+  coach?.update(currentPath(), activeSessionPath())
   await renderRoute(container)
 }
 

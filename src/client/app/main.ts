@@ -23,6 +23,7 @@ import './styles/today.css'
 import '../exercises/body-map.css'
 import '../statistics/charts.css'
 import '../statistics/cards.css'
+import '../coach/styles.css'
 
 import { bootSetraiApp } from './application.js'
 
