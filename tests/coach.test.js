@@ -13,7 +13,7 @@ import { createProfileService } from '../src/server/profile/service.js'
 import { createRecoveryService } from '../src/server/recovery/service.js'
 import { createStatisticsService } from '../src/server/statistics/service.js'
 import { createQuickWorkoutService } from '../src/server/quick-workout/service.js'
-import { createTrainingContext, sessionSummary } from '../src/server/coach/context.js'
+import { createTrainingContext, programSummary, sessionSummary } from '../src/server/coach/context.js'
 import { createCoachService } from '../src/server/coach/service.js'
 import { checkDraft, checkPictures } from '../src/server/coach/drafts.js'
 
@@ -38,7 +38,7 @@ function setup(answers = []) {
       return next
     }
   }
-  const context = createTrainingContext({ profileService, recoveryService, sessionService, statisticsService, exerciseService })
+  const context = createTrainingContext({ profileService, recoveryService, sessionService, statisticsService, exerciseService, programService })
   const coach = createCoachService({ aiService, context, exerciseService, programService, quickWorkoutService, sessionService })
   return {
     db, coach, calls, exerciseService, programService, sessionService,
@@ -63,7 +63,7 @@ test('a question sends the training data as data, with the conversation after it
     assert.match(request.messages[0].content, /^Training data \(JSON\):/)
     assert.equal(request.messages.at(-1).content, 'Why is my bench stuck?')
     const facts = JSON.parse(request.messages[0].content.split('\n').slice(1).join('\n'))
-    assert.deepEqual(Object.keys(facts).sort(), ['profile', 'recentSessions', 'recovery', 'week'])
+    assert.deepEqual(Object.keys(facts).sort(), ['profile', 'programs', 'recentSessions', 'recovery', 'week'])
     assert.deepEqual(facts.profile.equipment, ['bodyweight', 'dumbbells'])
   } finally { t.cleanup() }
 })
@@ -220,4 +220,17 @@ test('a new exercise filed under a secondary muscle counts as its group', () => 
   }, { library: [], owned: ['dumbbells'], scope: 'keep' })
   assert.equal(draft.newExercises[0].muscleGroup, 'biceps')
   assert.deepEqual(draft.newExercises[0].muscles, ['forearms'])
+})
+
+test('saved programs reach the coach as plans', () => {
+  const summary = programSummary({
+    name: 'Easy Upper', description: 'Upper body, light', difficulty: 'beginner', tags: ['Upper'],
+    blocks: [{ type: 'straight' }],
+    exercises: [{ exerciseName: 'Dumbbell Floor Press', sets: 3, reps: '8-12', restSeconds: 60 }, { exerciseName: 'Plank', sets: 3, reps: '', restSeconds: 0 }]
+  })
+  assert.deepEqual(summary, {
+    name: 'Easy Upper', description: 'Upper body, light', difficulty: 'beginner', tags: ['Upper'],
+    exercises: ['Dumbbell Floor Press: 3 x 8-12, rest 60 s', 'Plank: 3']
+  })
+  assert.equal(programSummary({ name: 'Cardio', blocks: [{ type: 'emom' }, { type: 'emom' }], exercises: [] }).format, 'emom')
 })
