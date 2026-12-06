@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- AI settings now match Platai's and work with any OpenAI-compatible provider, hosted or a local Ollama: `AI_ENABLED`, `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL` and `AI_IMAGE_MODEL`. The old `AI_PROVIDER`, `AI_MODEL` and `OLLAMA_URL` are ignored and can be removed from `.env`. AI stays off by default, and `GET /api/capabilities` now reports `ai` and `aiImage` from these settings.
+
 - A live session no longer leaves a "No Sleep" clip on the iPhone lock screen: the silent video that keeps the screen on is unloaded when the session ends and while the app is hidden, and started again on return.
 
 ## [v0.12.0] — 2026-12-02

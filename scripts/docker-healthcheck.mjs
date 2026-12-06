@@ -6,7 +6,8 @@ try {
   })
   if (!response.ok) throw new Error('Unavailable')
   const capabilities = await response.json()
-  if (typeof capabilities.ai !== 'boolean' || Object.keys(capabilities).some(key => key !== 'ai')) {
+  const known = new Set(['ai', 'aiImage'])
+  if (typeof capabilities.ai !== 'boolean' || Object.keys(capabilities).some(key => !known.has(key))) {
     throw new Error('Unexpected response')
   }
 } catch {

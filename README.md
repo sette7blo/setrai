@@ -65,7 +65,12 @@ SETRAI_IMAGE=dockersette/setrai:latest
 SETRAI_BIND_ADDRESS=127.0.0.1
 SETRAI_HTTP_PORT=3000
 
+# Optional AI coach and exercise pictures (any OpenAI-compatible provider):
 AI_ENABLED=false
+# AI_BASE_URL=https://api.x.ai/v1
+# AI_API_KEY=
+# AI_TEXT_MODEL=
+# AI_IMAGE_MODEL=
 
 # Built-in auth is not implemented yet. Keep this off the public internet
 # or put it behind a trusted VPN / authenticated reverse proxy.

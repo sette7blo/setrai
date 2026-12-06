@@ -60,6 +60,7 @@ import { createBackupService } from './backup/service.js'
 import { createBackupRoutes } from './backup/routes.js'
 import { createAuthService } from './auth/service.js'
 import { createAuthRoutes } from './auth/routes.js'
+import { createAiService } from './ai/service.js'
 import { assertSameOriginWrite, sendJson } from './shared/http.js'
 import {
   handleStaticClientRoute
@@ -88,6 +89,8 @@ const recoveryService =
   createRecoveryService(db)
 const quickWorkoutService =
   createQuickWorkoutService(db)
+// The AI provider, shared by the AI features; it stays idle when AI is off.
+const aiService = createAiService(config.ai)
 const backupService =
   createBackupService(db, { dataDir: config.server.dataDir })
 

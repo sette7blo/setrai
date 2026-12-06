@@ -36,11 +36,13 @@ export function loadConfig() {
       enabled: parseBoolean(process.env.SETRAI_AUTH_ENABLED, false)
     },
 
+    // Any OpenAI-compatible provider: a hosted one or a local Ollama.
     ai: {
       enabled: parseBoolean(process.env.AI_ENABLED, false),
-      provider: process.env.AI_PROVIDER || 'ollama',
-      model: process.env.AI_MODEL || '',
-      ollamaUrl: process.env.OLLAMA_URL || 'http://127.0.0.1:11434'
+      baseUrl: (process.env.AI_BASE_URL || '').trim(),
+      apiKey: process.env.AI_API_KEY || '',
+      textModel: (process.env.AI_TEXT_MODEL || '').trim(),
+      imageModel: (process.env.AI_IMAGE_MODEL || '').trim()
     }
   }
 }

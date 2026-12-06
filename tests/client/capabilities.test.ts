@@ -10,16 +10,19 @@ import { NAVIGATION_ITEMS } from '../../src/client/app/navigation.js'
 test('capabilities parsing keeps missing or malformed integrations disabled', () => {
   assert.deepEqual(
     parseCapabilities({ ai: true }),
-    {
-      ai: true
-    }
+    { ai: true, aiImage: false }
   )
-
+  assert.deepEqual(
+    parseCapabilities({ ai: true, aiImage: true }),
+    { ai: true, aiImage: true }
+  )
+  assert.deepEqual(
+    parseCapabilities({ ai: false, aiImage: true }),
+    { ai: false, aiImage: false }
+  )
   assert.deepEqual(
     parseCapabilities(null),
-    {
-      ai: false
-    }
+    { ai: false, aiImage: false }
   )
 })
 

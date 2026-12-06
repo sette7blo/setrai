@@ -1,4 +1,4 @@
-export type CapabilityKey = 'ai'
+export type CapabilityKey = 'ai' | 'aiImage'
 
 export type Capabilities = Record<CapabilityKey, boolean>
 
