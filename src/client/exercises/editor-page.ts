@@ -10,7 +10,8 @@ import {
   updateExercise
 } from './api.js'
 import { createExerciseImage } from './image.js'
-import { applyExerciseImage } from './image-upload.js'
+import { applyExerciseImage, applyExerciseImageUrl } from './image-upload.js'
+import { createPictureMaker } from '../coach/picture-maker.js'
 import { equipmentEditorControl, muscleEditorControl, taxonomySelect } from './editor-taxonomy.js'
 import { EXERCISE_CATEGORIES, EXERCISE_DIFFICULTIES, MOVEMENT_TYPES } from './taxonomy.js'
 import type { Exercise, ExerciseWrite } from './types.js'
@@ -174,6 +175,21 @@ export function createExerciseEditorForm(
     status.textContent = 'Image cleared.'
   })
   imageHint.append(uploadLabel, clear)
+  const pictureMaker = createPictureMaker({
+    subject: () => ({
+      name: name.value.trim(),
+      description: description.value.trim(),
+      muscleGroup: muscles.primary.value,
+      equipment: equipment.values(),
+      instructions: parseLines(instructions.value)
+    }),
+    async onUse(madeUrl) {
+      const result = await applyExerciseImageUrl(madeUrl, mode === 'edit' ? initial.id : null)
+      imageUrl = result.imageUrl
+      renderPreview()
+      status.textContent = result.persisted ? 'Picture updated.' : 'Picture ready. Create the exercise to keep it.'
+    }
+  })
 
   const actions = document.createElement('div')
   actions.className = 'exercise-editor__actions'
@@ -223,6 +239,7 @@ export function createExerciseEditorForm(
       field('Name', name),
       field('Image', preview),
       imageHint,
+      ...(pictureMaker ? [pictureMaker] : []),
       field('Description', description)
     ),
     formSection('Classification',

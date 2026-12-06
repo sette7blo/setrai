@@ -864,6 +864,38 @@ service and documented with their own module.
 
 ---
 
+# 17.1 Coach (AI features)
+
+## Location
+
+```text
+src/server/coach/
+src/client/coach/
+```
+
+## Owns
+
+- exercise pictures in `pictures.js`: the pose prompt, the body-position
+  guess, the style guide, the four reference pictures in `references/`, and
+  `createPictureMaker({ aiService, referencesDir, storeImage })`;
+- `POST /api/coach/picture` in `routes.js`: `{ name, description, muscleGroup,
+  equipment, instructions }` in, `201 { imageUrl, position }` out; the picture
+  is stored like an upload and attached to nothing;
+- the client picture maker in `src/client/coach/picture-maker.ts`, shown only
+  when `aiImage` is available and used by the exercise editor.
+
+## May depend on
+
+Nothing by import: `src/server/index.js` passes in the AI service and the
+exercise image store. Client: the app capabilities, exercise image helpers.
+
+## Must not
+
+- write exercises or programs except through their services;
+- send more training data than a task needs.
+
+---
+
 # 19. Client application shell
 
 ## Location

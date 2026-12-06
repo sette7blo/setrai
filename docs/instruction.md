@@ -328,6 +328,26 @@ distort the source image.
 Exercise imagery should remain visually prominent without making cards excessively
 large on mobile.
 
+## 6.1 Pictures made with AI
+
+Every library picture shares one style: a grayscale ink athlete with a thin
+orange outline, black athletic wear and white trainers, a diagonal orange,
+black and gray brush-stroke background, a glossy black floor, 4:3, no text.
+When `aiImage` is available, the exercise editor offers **Make picture**:
+
+1. the text model describes the pose by body position only (never the
+   exercise's name, which the image model draws literally) and picks one of
+   four body positions: standing, stride, face down, lying on the back;
+2. the image model draws it following the library picture for that position
+   (`src/server/coach/references/`) and the written style guide;
+3. the result is a draft with **Redo** and **Use picture**. The current picture
+   stays until Use picture, which saves it on an existing exercise or keeps it
+   for a new one until Create.
+
+A picture that is never used is removed by the daily sweep of unused images.
+The style guide and the four reference pictures are the same as the
+setrai-omarchy plugin's create-exercise skill, so both make the same look.
+
 ---
 
 # 7. Favorites

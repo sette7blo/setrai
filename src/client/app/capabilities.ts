@@ -24,8 +24,16 @@ export function parseCapabilities(input: unknown): Capabilities {
   }
 }
 
+let loaded: Capabilities = DEFAULT_CAPABILITIES
+
+// What the server reported at startup; everything off until then.
+export function currentCapabilities(): Capabilities {
+  return loaded
+}
+
 export async function loadCapabilities(): Promise<Capabilities> {
-  return parseCapabilities(
+  loaded = parseCapabilities(
     await apiClient.get<unknown>('/api/capabilities')
   )
+  return loaded
 }
