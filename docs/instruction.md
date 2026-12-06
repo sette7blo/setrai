@@ -733,7 +733,8 @@ down a page or typing in a field, and returns on scrolling up. It opens a sheet
 with four starting points:
 
 - **Ask a question**: a conversation with the user's recent sessions,
-  recovery, week and equipment as context. Opened from an exercise or a
+  recovery, week, equipment and saved programs as context. Programs are
+  plans and sessions are what was trained; the coach keeps them apart. Opened from an exercise or a
   finished workout, that one is included and the questions start from it. The
   conversation lasts while the page is open. The coach cannot save anything
   from the conversation and never says it did: when the user asks for a

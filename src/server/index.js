@@ -124,7 +124,7 @@ const backupRoutes =
 const coachRoutes = createCoachRoutes({
   coachService: createCoachService({
     aiService,
-    context: createTrainingContext({ profileService, recoveryService, sessionService, statisticsService, exerciseService }),
+    context: createTrainingContext({ profileService, recoveryService, sessionService, statisticsService, exerciseService, programService }),
     exerciseService,
     programService,
     quickWorkoutService,

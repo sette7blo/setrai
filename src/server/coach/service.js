@@ -48,7 +48,7 @@ export function createCoachService({ aiService, context, exerciseService, progra
   // finished workout the coach was opened from.
   async function ask({ messages, focus } = {}) {
     const turns = conversation(messages)
-    const facts = { profile: context.profile(), recovery: context.recovery(), recentSessions: context.recentSessions(), week: context.week() }
+    const facts = { profile: context.profile(), recovery: context.recovery(), recentSessions: context.recentSessions(), week: context.week(), programs: context.programs() }
     if (focus?.kind === 'exercise' && Number.isInteger(focus.id)) facts.focusExercise = context.exerciseFocus(focus.id)
     if (focus?.kind === 'session' && Number.isInteger(focus.id)) facts.focusWorkout = context.sessionFocus(focus.id)
     const answer = await aiService.answerJson({ system: ASK_PROMPT, messages: [data(facts), ...turns] })
@@ -57,7 +57,7 @@ export function createCoachService({ aiService, context, exerciseService, progra
   }
 
   async function review() {
-    const facts = { profile: context.profile(), recovery: context.recovery(), recentSessions: context.recentSessions(), week: context.week() }
+    const facts = { profile: context.profile(), recovery: context.recovery(), recentSessions: context.recentSessions(), week: context.week(), programs: context.programs() }
     const answer = await aiService.answerJson({ system: REVIEW_PROMPT, messages: [data(facts), { role: 'user', content: 'My weekly review, please.' }] })
     return { reply: reply(answer) }
   }

@@ -884,7 +884,7 @@ src/client/coach/
 - the client picture maker in `src/client/coach/picture-maker.ts`, shown only
   when `aiImage` is available and used by the exercise editor;
 - the coach (instruction.md 18.1): `context.js` gathers the training context
-  from the profile, recovery, sessions, statistics and exercise services
+  from the profile, recovery, sessions, statistics, exercise and program services
   (weights in the user's unit); `prompts.js`; `drafts.js` checks a draft
   against the library, owned equipment and the taxonomy (`checkDraft`,
   `checkPictures`); `service.js` has `ask`, `review`, `draft` and `save`, where

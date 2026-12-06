@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Fixed: the coach could not see your saved programs and judged them from your recent sessions instead. Questions and the weekly review now include your programs, and each program is judged against its own purpose.
 - Fixed: asking the coach for a workout in Ask a question got a list of exercises and a claim that it had been created, but nothing was saved. The answer now has a Draft it button that opens the draft to review and save, and the coach no longer says it saved anything.
 
 ## [v0.13.0] — 2026-12-06

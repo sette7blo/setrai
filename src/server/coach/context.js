@@ -34,7 +34,28 @@ export function sessionSummary(session, unit = 'kg') {
   }
 }
 
-export function createTrainingContext({ profileService, recoveryService, sessionService, statisticsService, exerciseService }) {
+const PROGRAM_LIMIT = 40
+
+// A saved program as the plan it is: its exercises with sets, reps and rest,
+// and the circuit or interval format when it has one.
+export function programSummary(program) {
+  const dose = (item) => {
+    const reps = item.reps ? ` x ${item.reps}` : ''
+    const rest = item.restSeconds ? `, rest ${item.restSeconds} s` : ''
+    return `${item.exerciseName}: ${item.sets ?? 1}${reps}${rest}`
+  }
+  const formats = [...new Set((program.blocks ?? []).map((block) => block?.type).filter((type) => type && type !== 'straight'))]
+  return {
+    name: program.name,
+    ...(program.description ? { description: String(program.description).slice(0, 300) } : {}),
+    ...(program.difficulty ? { difficulty: program.difficulty } : {}),
+    ...(program.tags?.length ? { tags: program.tags } : {}),
+    ...(formats.length ? { format: formats.join(', ') } : {}),
+    exercises: (program.exercises ?? []).map(dose)
+  }
+}
+
+export function createTrainingContext({ profileService, recoveryService, sessionService, statisticsService, exerciseService, programService }) {
   function profile() {
     return {
       trainingGoal: profileService.getTrainingGoal(),
@@ -112,5 +133,9 @@ export function createTrainingContext({ profileService, recoveryService, session
     return sessionSummary(session, profileService.getWeightUnit())
   }
 
-  return { profile, recovery, recentSessions, week, library, exerciseFocus, sessionFocus }
+  function programs() {
+    return programService.listPrograms().slice(0, PROGRAM_LIMIT).map(programSummary)
+  }
+
+  return { profile, recovery, recentSessions, week, programs, library, exerciseFocus, sessionFocus }
 }
