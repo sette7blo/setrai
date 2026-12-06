@@ -22,11 +22,18 @@ export async function applyExerciseImage(
     throw new Error('Image must be 10 MB or smaller')
   }
   const upload = dependencies.upload ?? uploadExerciseImage
-  const update = dependencies.update ?? updateExercise
-  const imageUrl = await upload(file)
+  return applyExerciseImageUrl(await upload(file), exerciseId, dependencies)
+}
 
+// A stored picture (uploaded or made): saved straight away on an existing
+// exercise, kept for the form on a new one.
+export async function applyExerciseImageUrl(
+  imageUrl: string,
+  exerciseId: number | null,
+  dependencies: ImageUploadDependencies = {}
+): Promise<AppliedExerciseImage> {
   if (exerciseId == null) return { imageUrl, persisted: false }
-
+  const update = dependencies.update ?? updateExercise
   const exercise = await update(exerciseId, { imageUrl })
   return {
     imageUrl: exercise.imageUrl || imageUrl,

@@ -74,6 +74,7 @@ const SERVER_FEATURES = new Set([
   'quick-workout',
   'backup',
   'ai',
+  'coach',
   'auth'
 ])
 
@@ -85,6 +86,7 @@ const CLIENT_FEATURES = new Set([
   'recovery',
   'profile',
   'quick-workout',
+  'coach',
   'shared'
 ])
 
@@ -129,6 +131,9 @@ const ALLOWED_SERVER_FEATURE_IMPORTS = {
 
   // The provider only; the features that use it pass in what to send.
   ai: new Set([]),
+
+  // The AI features: services are passed in by src/server/index.js.
+  coach: new Set([]),
 
   auth: new Set([])
 }
@@ -426,6 +431,9 @@ function checkRepositoryAccess(filePath, imports) {
       recovery: new Set([]),
       'quick-workout': new Set([]),
       ai: new Set([]),
+
+  // The AI features: services are passed in by src/server/index.js.
+  coach: new Set([]),
       auth: new Set(['api-keys'])
     }
 

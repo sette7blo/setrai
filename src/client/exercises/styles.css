@@ -631,3 +631,40 @@
 .exercise-progress__row { display: flex; justify-content: space-between; gap: var(--space-3); min-width: 0; font-size: var(--text-meta); }
 .exercise-progress__date { flex: none; color: var(--color-muted-strong); }
 .exercise-progress__sets { min-width: 0; overflow-wrap: anywhere; text-align: right; }
+
+/* Make picture (AI), under the image actions in the editor. */
+.picture-maker {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.picture-maker [hidden] {
+  display: none;
+}
+
+.picture-maker__draft {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 360px);
+}
+
+.picture-maker__image {
+  width: 100%;
+}
+
+.picture-maker__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.picture-maker__status {
+  margin: 0;
+  color: var(--color-muted-strong);
+  font-size: var(--text-meta);
+}
+
+.picture-maker__status:empty {
+  display: none;
+}

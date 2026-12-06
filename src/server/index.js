@@ -1,4 +1,5 @@
 import http from 'node:http'
+import { fileURLToPath } from 'node:url'
 
 import { loadConfig } from './config/config.js'
 import {
@@ -13,7 +14,7 @@ import {
 import {
   createExerciseRoutes
 } from './exercises/routes.js'
-import { sweepOrphanedExerciseImages } from './exercises/media.js'
+import { storeExerciseImage, sweepOrphanedExerciseImages } from './exercises/media.js'
 import {
   createProgramService
 } from './programs/service.js'
@@ -61,6 +62,8 @@ import { createBackupRoutes } from './backup/routes.js'
 import { createAuthService } from './auth/service.js'
 import { createAuthRoutes } from './auth/routes.js'
 import { createAiService } from './ai/service.js'
+import { createPictureMaker } from './coach/pictures.js'
+import { createCoachRoutes } from './coach/routes.js'
 import { assertSameOriginWrite, sendJson } from './shared/http.js'
 import {
   handleStaticClientRoute
@@ -114,6 +117,15 @@ const quickWorkoutRoutes =
   createQuickWorkoutRoutes(quickWorkoutService)
 const backupRoutes =
   createBackupRoutes(backupService)
+// AI features. A picture is stored like an upload: the orphan sweep removes
+// it if no exercise is saved with it.
+const coachRoutes = createCoachRoutes({
+  pictureMaker: createPictureMaker({
+    aiService,
+    referencesDir: fileURLToPath(new URL('./coach/references', import.meta.url)),
+    storeImage: (data) => storeExerciseImage(config.server.dataDir, data)
+  })
+})
 const authRoutes =
   createAuthRoutes(createAuthService(db))
 
@@ -236,6 +248,10 @@ const server = http.createServer(
         )
 
       if (handledQuickWorkoutRoute) {
+        return
+      }
+
+      if (await coachRoutes.handle(req, res, url)) {
         return
       }
 
