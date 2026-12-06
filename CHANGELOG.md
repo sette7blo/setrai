@@ -11,10 +11,11 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.13.0] — 2026-12-06
+
 - Coach: with AI set up, a Coach button on every page opens a sheet where you can ask about your training, plan a workout around how you feel (tired, or a body part to protect), write a program, or get a weekly review. Opened from an exercise or a finished workout, questions start from it. A draft shows the whole workout, including any new exercises it needs with their pictures, and nothing is saved until you tap Save: a workout for today starts straight away, a program goes to your library. Weights still come from your progression. The button is hidden during a live workout and slides away while you scroll on a phone.
 - Make picture: with an image model set (`AI_IMAGE_MODEL`), the exercise editor can draw a picture in the library's style for any exercise. You get a draft with Redo and Use picture, and the current picture stays until you choose Use picture.
 - AI settings now match Platai's and work with any OpenAI-compatible provider, hosted or a local Ollama: `AI_ENABLED`, `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL` and `AI_IMAGE_MODEL`. The old `AI_PROVIDER`, `AI_MODEL` and `OLLAMA_URL` are ignored and can be removed from `.env`. AI stays off by default, and `GET /api/capabilities` now reports `ai` and `aiImage` from these settings.
-
 - A live session no longer leaves a "No Sleep" clip on the iPhone lock screen: the silent video that keeps the screen on is unloaded when the session ends and while the app is hidden, and started again on return.
 
 ## [v0.12.0] — 2026-12-02
