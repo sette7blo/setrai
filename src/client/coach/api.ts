@@ -18,9 +18,17 @@ export function makeExercisePicture(subject: PictureSubject, client: ApiClient =
   return client.request<MadePicture>('/api/coach/picture', { method: 'POST', body: subject })
 }
 
+export interface ChatPlan {
+  request: string
+  scope: 'today' | 'keep'
+  durationMinutes: number
+}
+
 export interface CoachTurn {
   role: 'user' | 'assistant'
   content: string
+  // A workout the answer offers to draft.
+  plan?: ChatPlan
 }
 
 // What the coach was opened from, so a question can be about it.
@@ -69,8 +77,9 @@ export interface SavedDraft {
   session?: { id: number }
 }
 
-export async function askCoach(messages: CoachTurn[], focus: CoachFocus, client: ApiClient = apiClient): Promise<string> {
-  return (await client.request<{ reply: string }>('/api/coach/ask', { method: 'POST', body: { messages, focus } })).reply
+export async function askCoach(messages: CoachTurn[], focus: CoachFocus, client: ApiClient = apiClient): Promise<{ reply: string, plan?: ChatPlan }> {
+  const turns = messages.map(({ role, content }) => ({ role, content }))
+  return client.request<{ reply: string, plan?: ChatPlan }>('/api/coach/ask', { method: 'POST', body: { messages: turns, focus } })
 }
 
 export async function weeklyReview(client: ApiClient = apiClient): Promise<string> {

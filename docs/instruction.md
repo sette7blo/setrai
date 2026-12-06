@@ -735,7 +735,10 @@ with four starting points:
 - **Ask a question**: a conversation with the user's recent sessions,
   recovery, week and equipment as context. Opened from an exercise or a
   finished workout, that one is included and the questions start from it. The
-  conversation lasts while the page is open.
+  conversation lasts while the page is open. The coach cannot save anything
+  from the conversation and never says it did: when the user asks for a
+  workout or a program, its answer carries a **Draft it** button that opens
+  the same draft and Save as the planning screens below.
 - **Plan around how I feel** and **Write a program**: the user says what the
   workout is for ("I'm wiped out this week", "I can't load my left knee"),
   whether it is for today or to keep, and roughly how long. The coach drafts

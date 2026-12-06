@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Fixed: asking the coach for a workout in Ask a question got a list of exercises and a claim that it had been created, but nothing was saved. The answer now has a Draft it button that opens the draft to review and save, and the coach no longer says it saved anything.
+
 ## [v0.13.0] — 2026-12-06
 
 - Coach: with AI set up, a Coach button on every page opens a sheet where you can ask about your training, plan a workout around how you feel (tired, or a body part to protect), write a program, or get a weekly review. Opened from an exercise or a finished workout, questions start from it. A draft shows the whole workout, including any new exercises it needs with their pictures, and nothing is saved until you tap Save: a workout for today starts straight away, a program goes to your library. Weights still come from your progression. The button is hidden during a live workout and slides away while you scroll on a phone.

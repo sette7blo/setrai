@@ -138,7 +138,7 @@ function newExerciseCard(exercise: NewExercise, onPicture: (url: string | null, 
   return card
 }
 
-function showDraft(sheet: CoachSheet, draft: CoachDraft): void {
+export function showDraft(sheet: CoachSheet, draft: CoachDraft): void {
   const body = document.createElement('div')
   body.className = 'coach-draft'
   body.append(line(draft.name, 'coach-draft__name'))
