@@ -1,0 +1,100 @@
+/* Coach: the floating button and its sheet. */
+.coach-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--nav-height, 60px) + env(safe-area-inset-bottom) + 14px);
+  z-index: 28;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-surface);
+  background: var(--color-text);
+  box-shadow: 0 6px 18px rgba(20, 18, 16, 0.28);
+  cursor: pointer;
+  transition: transform var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out);
+}
+.coach-fab svg { width: 26px; height: 26px; }
+.coach-fab[hidden] { display: none; }
+.coach-fab:active { transform: scale(0.96); }
+.coach-fab:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+/* Above the Resume bar of a workout in progress. */
+.app-frame:has(.now-training:not([hidden])) .coach-fab { bottom: calc(var(--nav-height, 60px) + env(safe-area-inset-bottom) + 76px); }
+html[data-section="/today"] .app-frame:has(.now-training:not([hidden])) .coach-fab { bottom: calc(var(--nav-height, 60px) + env(safe-area-inset-bottom) + 14px); }
+@media (max-width: 719px) {
+  /* Tucked behind the bottom bar while reading down a page, and while typing. */
+  .coach-fab.coach-fab--tucked,
+  body:has(.app-content :is(input:not([type=checkbox]):not([type=radio]), textarea, select):focus) .coach-fab {
+    opacity: 0;
+    transform: translateY(calc(100% + 24px)) scale(0.8);
+    pointer-events: none;
+  }
+}
+@media (min-width: 720px) {
+  .coach-fab,
+  .app-frame:has(.now-training:not([hidden])) .coach-fab { right: 28px; bottom: 28px; }
+}
+@media print { .coach-fab { display: none; } }
+
+.coach-sheet .filter-sheet__heading h2 { flex: 1; }
+.coach-sheet__back[hidden] { display: none; }
+.coach-sheet__footer[hidden] { display: none; }
+.coach-sheet__footer > * { flex: 1; }
+
+.coach-start { display: grid; gap: 10px; }
+.coach-intro { margin: 0 0 6px; color: var(--color-muted-strong); }
+.coach-choice { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); color: inherit; background: var(--color-surface); font: inherit; text-align: left; cursor: pointer; }
+.coach-choice:hover, .coach-choice:focus-visible { border-color: var(--color-text); }
+.coach-choice__icon { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--color-surface-strong); }
+.coach-choice__text { display: grid; gap: 2px; min-width: 0; }
+.coach-choice__text span { color: var(--color-muted); font-size: var(--text-meta); }
+
+.coach-status { margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); }
+.coach-status:empty { display: none; }
+.coach-muted { margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); line-height: 1.45; }
+
+.coach-chat { display: grid; gap: 12px; }
+.coach-chat__log { display: grid; gap: 10px; }
+.coach-turn { max-width: 88%; padding: 10px 14px; border-radius: 16px; line-height: 1.45; }
+.coach-turn p { margin: 0; }
+.coach-turn p + p { margin-top: 6px; }
+.coach-turn--user { justify-self: end; color: var(--color-surface); background: var(--color-text); border-bottom-right-radius: 6px; }
+.coach-turn--assistant { justify-self: start; background: var(--color-surface-strong); border-bottom-left-radius: 6px; }
+.coach-turn--thinking { display: inline-flex; gap: 5px; }
+.coach-turn--thinking span { width: 7px; height: 7px; border-radius: 50%; background: var(--color-muted); animation: coach-dot 1.2s infinite ease-in-out; }
+.coach-turn--thinking span:nth-child(2) { animation-delay: 0.15s; }
+.coach-turn--thinking span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes coach-dot { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+.coach-chat__form { display: flex; align-items: flex-end; gap: 8px; width: 100%; }
+.coach-chat__form textarea { flex: 1; min-height: 44px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-text); background: var(--color-surface-strong); font: inherit; resize: none; }
+.coach-sheet__footer .coach-chat__send { flex: none; width: 48px; min-height: 44px; padding: 0; }
+
+.coach-plan { display: grid; gap: 16px; }
+.coach-field { display: grid; gap: 8px; color: var(--color-muted-strong); font-weight: var(--weight-medium); }
+.coach-field textarea { padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-text); background: var(--color-surface-strong); font: inherit; }
+.coach-chips { min-width: 0; margin: 0; padding: 0; border: 0; }
+.coach-chips legend { margin-bottom: 8px; padding: 0; color: var(--color-muted-strong); font-weight: var(--weight-medium); }
+.coach-chips__row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.coach-draft { display: grid; gap: 12px; }
+.coach-draft__name { margin: 0; font-size: var(--text-title); font-weight: var(--weight-bold); }
+.coach-safety { margin: 0; padding: 10px 12px; border-left: 3px solid var(--color-error); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-error) 8%, transparent); }
+.coach-draft__list { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
+.coach-draft__list li { display: grid; gap: 2px; }
+.coach-draft__list span { color: var(--color-muted-strong); font-size: var(--text-meta); }
+.coach-draft__item--new strong::after { content: " (new)"; color: var(--color-muted); font-weight: var(--weight-medium); }
+.coach-left-out summary { cursor: pointer; color: var(--color-muted-strong); font-weight: var(--weight-medium); }
+.coach-left-out ul { margin: 8px 0 0; padding-left: 20px; color: var(--color-muted-strong); font-size: var(--text-meta); }
+.coach-new { display: grid; gap: 8px; justify-items: start; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.coach-new__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.coach-badge { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--color-surface-strong); font-size: var(--text-caption); font-weight: var(--weight-medium); }
+.coach-new__picture { width: 100%; }
+.coach-new__picture:empty { display: none; }
+.coach-new__image { width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .coach-turn--thinking span { animation: none; opacity: 0.6; }
+}

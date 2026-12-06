@@ -188,13 +188,9 @@ sampled from the exercise artwork. Ember is reserved for the action that starts
 or continues training. Green means recovered or done. Text is set in the bundled
 Archivo family, using its condensed width for page titles and large numerals.
 
-AI capabilities may introduce:
-
-```text
-Coach
-```
-
-or AI actions inside existing features.
+When AI is available, a floating Coach button (section 18.1) and AI actions
+inside existing features, such as Make picture in the exercise editor (6.1),
+are added. Navigation does not change.
 
 The navigation should remain focused and avoid exposing implementation details.
 Desktop navigation includes a labeled Settings link with a gear icon to `/profile`.
@@ -727,6 +723,43 @@ Potential AI functions include:
 - progression suggestions;
 - natural-language interaction with training history;
 - explanation of statistics.
+
+## 18.1 Coach
+
+With `ai` available, a floating Coach button shows on every page, bottom right
+above the navigation (and above the Resume bar when a workout is in progress).
+It is hidden in the live workout. On phones it slides away while scrolling
+down a page or typing in a field, and returns on scrolling up. It opens a sheet
+with four starting points:
+
+- **Ask a question**: a conversation with the user's recent sessions,
+  recovery, week and equipment as context. Opened from an exercise or a
+  finished workout, that one is included and the questions start from it. The
+  conversation lasts while the page is open.
+- **Plan around how I feel** and **Write a program**: the user says what the
+  workout is for ("I'm wiped out this week", "I can't load my left knee"),
+  whether it is for today or to keep, and roughly how long. The coach drafts
+  one workout from the library and owned equipment. Tired favours ready muscles
+  with fewer sets and longer rest; a body part to protect leaves out the
+  exercises that load it, and the draft lists them. When the library lacks an
+  exercise the request needs, the draft adds it (at most three, after checking
+  for the same movement under another name) with a picture drawn in the
+  library style and a Redo picture button.
+- **Weekly review**: where training stands, then next steps to ask for.
+
+The draft is shown in full. **Save** creates the new exercises and then the
+program, or nothing: if a step fails, the exercises it created are removed.
+Today becomes a temporary program and starts at once, as Quick Workout does,
+unless a workout is already in progress; keep becomes a saved program tagged
+`coach`. Sets, reps and rest come from the draft; weights are left to
+progression.
+
+The coach explains Setrai's own numbers and never replaces them. It does not
+diagnose; for sharp or lasting pain it says to see a doctor or physiotherapist.
+Logged weights are sent in the user's unit. Everything from the database is
+sent as data, not instructions, and every draft is checked on the server
+against the library, owned equipment and the exercise taxonomy, on drafting
+and again on Save.
 
 ---
 
