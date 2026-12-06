@@ -86,6 +86,22 @@ test('a question needs a last user turn and an answer with a reply', async () =>
   } finally { t.cleanup() }
 })
 
+test('a question that asks for a workout comes back with a plan to draft, never a saved one', async () => {
+  const t = setup([
+    { reply: 'A short upper day. Tap Draft it to see it and save it.', plan: { request: 'upper body, 25 minutes', scope: 'keep', durationMinutes: 25 } },
+    { reply: 'Sure.', plan: { request: '  ', scope: 'today' } }
+  ])
+  try {
+    const before = t.programService.listPrograms().length
+    const result = await t.coach.ask({ messages: [{ role: 'user', content: 'Make me a 25 minute upper workout' }] })
+    assert.deepEqual(result.plan, { request: 'upper body, 25 minutes', scope: 'keep', durationMinutes: 45 })
+    assert.match(t.calls[0].system, /Never say that a workout, program or exercise was created/)
+    assert.equal(t.programService.listPrograms().length, before)
+    const empty = await t.coach.ask({ messages: [{ role: 'user', content: 'Plan something' }] })
+    assert.equal(empty.plan, undefined)
+  } finally { t.cleanup() }
+})
+
 test('the weekly review asks with the week and recovery', async () => {
   const t = setup([{ reply: 'Three sessions this week.' }])
   try {

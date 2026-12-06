@@ -10,7 +10,13 @@ Logged weights in the data are already in the user's unit ("profile.weightUnit")
 export const ASK_PROMPT = `${COMMON}
 Answer the user's question from their data. Be direct and short: a few sentences, or a short list with "- " lines. No headings, no markdown tables.
 When the data does not answer the question, say so instead of guessing.
-Answer with one JSON object: {"reply": "your answer"}.`
+You cannot save, create or change anything: only the user can, with the buttons in the app. Never say that a workout, program or exercise was created, saved, added or changed.
+When the user asks for a workout or a program, or says yes to one you offered, add "plan" to the answer:
+{"request": "what the workout is for, in the user's words, with anything from the conversation that matters: how they feel, a body part to protect, exercises or a focus they named",
+ "scope": "today" for a workout to do now, "keep" for a program to keep in the library,
+ "durationMinutes": 20, 30, 45 or 60}
+With a plan, keep "reply" to one or two sentences on what the workout will be, ending with: Tap Draft it to see it and save it. Do not list exercises in that reply: the draft picks them from the library.
+Answer with one JSON object: {"reply": "your answer"} or {"reply": "...", "plan": {...}}.`
 
 export const REVIEW_PROMPT = `${COMMON}
 Give a short weekly review: where training stands this week compared with the last few (sessions, volume, streak), what recovery says today, and one or two things that stand out in recent sessions. Then offer two or three concrete next steps the user could ask you for.

@@ -28,6 +28,19 @@ function reply(answer) {
   return text.slice(0, 4000)
 }
 
+// A workout the conversation asked for, to draft on the user's tap.
+export function chatPlan(answer) {
+  const plan = answer?.plan
+  const request = typeof plan?.request === 'string' ? plan.request.trim().slice(0, 1000) : ''
+  if (!request) return null
+  const minutes = Number(plan.durationMinutes)
+  return {
+    request,
+    scope: plan.scope === 'today' ? 'today' : 'keep',
+    durationMinutes: DURATIONS.has(minutes) ? minutes : 45
+  }
+}
+
 export function createCoachService({ aiService, context, exerciseService, programService, quickWorkoutService, sessionService }) {
   const data = (value) => ({ role: 'user', content: `Training data (JSON):\n${JSON.stringify(value)}` })
 
@@ -39,7 +52,8 @@ export function createCoachService({ aiService, context, exerciseService, progra
     if (focus?.kind === 'exercise' && Number.isInteger(focus.id)) facts.focusExercise = context.exerciseFocus(focus.id)
     if (focus?.kind === 'session' && Number.isInteger(focus.id)) facts.focusWorkout = context.sessionFocus(focus.id)
     const answer = await aiService.answerJson({ system: ASK_PROMPT, messages: [data(facts), ...turns] })
-    return { reply: reply(answer) }
+    const plan = chatPlan(answer)
+    return plan ? { reply: reply(answer), plan } : { reply: reply(answer) }
   }
 
   async function review() {

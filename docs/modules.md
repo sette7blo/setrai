@@ -890,7 +890,8 @@ src/client/coach/
   `checkPictures`); `service.js` has `ask`, `review`, `draft` and `save`, where
   Save creates new exercises then the program or today's started workout and
   removes the exercises again if a later step fails;
-- routes `POST /api/coach/ask` (`{ messages, focus }` to `{ reply }`),
+- routes `POST /api/coach/ask` (`{ messages, focus }` to `{ reply, plan? }`,
+  where `plan` is `{ request, scope, durationMinutes }` for Draft it),
   `/review`, `/draft` (`{ request, scope, durationMinutes }` to `{ draft }`)
   and `/save` (`{ draft, pictures }` to `201 { scope, program, session? }`);
 - the client: the floating button with its scroll rule in `button.ts` and

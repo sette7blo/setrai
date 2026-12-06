@@ -1,13 +1,35 @@
 import { SendHorizontal } from 'lucide'
 import { iconElement } from '../app/navigation.js'
 import { readableApiError } from '../shared/api/errors.js'
-import { askCoach, weeklyReview, type CoachTurn } from './api.js'
+import { askCoach, draftWorkout, weeklyReview, type ChatPlan, type CoachTurn } from './api.js'
+import { showDraft } from './plan-view.js'
 import type { CoachSheet } from './sheet.js'
 
 // The conversation lasts while the page is open, so closing and reopening the
 // sheet carries on where it stopped.
 let turns: CoachTurn[] = []
 let turnsFocus = ''
+
+// The chat cannot save anything itself: a workout it offers is drafted here,
+// and saved from the draft like any other.
+function draftButton(sheet: CoachSheet, plan: ChatPlan, status: HTMLElement): HTMLElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'button button--primary coach-turn__action'
+  button.textContent = 'Draft it'
+  button.addEventListener('click', () => {
+    button.disabled = true
+    status.textContent = 'Your coach is planning it. This takes a few seconds.'
+    void draftWorkout(plan)
+      .then((draft) => {
+        status.textContent = ''
+        showDraft(sheet, draft)
+      })
+      .catch((error) => { status.textContent = readableApiError(error) })
+      .finally(() => { button.disabled = false })
+  })
+  return button
+}
 
 function bubble(turn: CoachTurn): HTMLElement {
   const item = document.createElement('div')
@@ -59,17 +81,22 @@ export function showChat(sheet: CoachSheet, options: { review?: boolean } = {}):
   form.append(input, send)
 
   const draw = (): void => {
-    log.replaceChildren(...turns.map(bubble))
+    log.replaceChildren(...turns.map((turn) => {
+      const item = bubble(turn)
+      if (turn.plan) item.append(draftButton(sheet, turn.plan, status))
+      return item
+    }))
     body.parentElement?.scrollTo({ top: body.parentElement.scrollHeight })
   }
 
-  async function run(request: () => Promise<string>): Promise<void> {
+  async function run(request: () => Promise<{ reply: string, plan?: ChatPlan }>): Promise<void> {
     send.disabled = true
     status.textContent = ''
     const dots = thinking()
     log.append(dots)
     try {
-      turns.push({ role: 'assistant', content: await request() })
+      const answer = await request()
+      turns.push({ role: 'assistant', content: answer.reply, ...(answer.plan ? { plan: answer.plan } : {}) })
     } catch (error) {
       status.textContent = readableApiError(error)
     } finally {
@@ -100,6 +127,6 @@ export function showChat(sheet: CoachSheet, options: { review?: boolean } = {}):
   if (options.review) {
     turns.push({ role: 'user', content: 'My weekly review, please.' })
     draw()
-    void run(weeklyReview)
+    void run(async () => ({ reply: await weeklyReview() }))
   }
 }
