@@ -19,7 +19,7 @@ function draftButton(sheet: CoachSheet, plan: ChatPlan, status: HTMLElement): HT
   button.textContent = 'Draft it'
   button.addEventListener('click', () => {
     button.disabled = true
-    status.textContent = 'Your coach is planning it. This takes a few seconds.'
+    status.textContent = 'Your coach is planning it. This can take up to a minute.'
     void draftWorkout(plan)
       .then((draft) => {
         status.textContent = ''

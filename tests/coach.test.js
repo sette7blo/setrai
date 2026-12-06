@@ -65,6 +65,7 @@ test('a question sends the training data as data, with the conversation after it
     const facts = JSON.parse(request.messages[0].content.split('\n').slice(1).join('\n'))
     assert.deepEqual(Object.keys(facts).sort(), ['profile', 'programs', 'recentSessions', 'recovery', 'week'])
     assert.deepEqual(facts.profile.equipment, ['bodyweight', 'dumbbells'])
+    assert.ok(facts.programs.every((program) => program.exercises.every((line) => / \(\w/.test(line))), 'every program exercise names its muscles')
   } finally { t.cleanup() }
 })
 
@@ -233,4 +234,6 @@ test('saved programs reach the coach as plans', () => {
     exercises: ['Dumbbell Floor Press: 3 x 8-12, rest 60 s', 'Plank: 3']
   })
   assert.equal(programSummary({ name: 'Cardio', blocks: [{ type: 'emom' }, { type: 'emom' }], exercises: [] }).format, 'emom')
+  const withMuscles = programSummary({ name: 'Pull', exercises: [{ exerciseId: 7, exerciseName: 'Row', sets: 3, reps: '10' }] }, (id) => (id === 7 ? 'back; also biceps' : ''))
+  assert.deepEqual(withMuscles.exercises, ['Row (back; also biceps): 3 x 10'])
 })

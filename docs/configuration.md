@@ -294,7 +294,7 @@ can serve both apps. Core training never needs AI.
 | `AI_ENABLED` | `false` | No | Turns the AI features on |
 | `AI_BASE_URL` | empty | No | The provider's OpenAI-compatible base URL, e.g. `https://api.x.ai/v1` |
 | `AI_API_KEY` | empty | Yes | Sent as a Bearer token; empty for a local provider without a key |
-| `AI_TEXT_MODEL` | empty | No | Chat model for the coach |
+| `AI_TEXT_MODEL` | empty | No | Chat model for the coach. A reasoning model (one that thinks before answering) gives much better reviews and drafts; answers then take about 30 seconds |
 | `AI_IMAGE_MODEL` | empty | No | Image model for exercise pictures; empty turns pictures off |
 
 All of them need a restart.

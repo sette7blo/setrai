@@ -36,13 +36,14 @@ export function sessionSummary(session, unit = 'kg') {
 
 const PROGRAM_LIMIT = 40
 
-// A saved program as the plan it is: its exercises with sets, reps and rest,
-// and the circuit or interval format when it has one.
-export function programSummary(program) {
+// A saved program as the plan it is: its exercises with sets, reps, rest and
+// the muscles they work, and the circuit or interval format when it has one.
+export function programSummary(program, musclesOf = () => '') {
   const dose = (item) => {
     const reps = item.reps ? ` x ${item.reps}` : ''
     const rest = item.restSeconds ? `, rest ${item.restSeconds} s` : ''
-    return `${item.exerciseName}: ${item.sets ?? 1}${reps}${rest}`
+    const muscles = musclesOf(item.exerciseId)
+    return `${item.exerciseName}${muscles ? ` (${muscles})` : ''}: ${item.sets ?? 1}${reps}${rest}`
   }
   const formats = [...new Set((program.blocks ?? []).map((block) => block?.type).filter((type) => type && type !== 'straight'))]
   return {
@@ -134,7 +135,12 @@ export function createTrainingContext({ profileService, recoveryService, session
   }
 
   function programs() {
-    return programService.listPrograms().slice(0, PROGRAM_LIMIT).map(programSummary)
+    // "back; also biceps, forearms": the primary muscle, then the secondary ones.
+    const muscles = new Map(exerciseService.listExercises().map((exercise) => {
+      const secondary = (exercise.muscles ?? []).filter((item) => item !== exercise.muscle_group)
+      return [exercise.id, `${exercise.muscle_group}${secondary.length ? `; also ${secondary.join(', ')}` : ''}`]
+    }))
+    return programService.listPrograms().slice(0, PROGRAM_LIMIT).map((program) => programSummary(program, (id) => muscles.get(id) ?? ''))
   }
 
   return { profile, recovery, recentSessions, week, programs, library, exerciseFocus, sessionFocus }
