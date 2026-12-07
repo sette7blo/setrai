@@ -86,3 +86,19 @@ test('unreachable provider is 502', async () => {
   const fetch = async () => { throw new TypeError('fetch failed') }
   await assert.rejects(createAiService(config, { fetch }).answerJson({ system: 's', messages: [] }), /could not be reached/)
 })
+
+test('a provider call waits five minutes by default, AI_TIMEOUT_SECONDS when set, then answers 504', async () => {
+  const { TIMEOUT_MS } = await import('../src/server/ai/client.js')
+  assert.equal(TIMEOUT_MS, 300_000)
+  const slow = async (url, init) => new Promise((_, reject) => {
+    init.signal.addEventListener('abort', () => reject(init.signal.reason))
+  })
+  const ai = createAiService({ ...config, timeoutSeconds: 0.05 }, { fetch: slow })
+  // AbortSignal.timeout does not keep the process alive on its own.
+  const alive = setTimeout(() => {}, 5000)
+  try {
+    await assert.rejects(ai.answerJson({ system: 's', messages: [] }), (error) => error.statusCode === 504 && /did not answer in time/.test(error.message))
+  } finally {
+    clearTimeout(alive)
+  }
+})
