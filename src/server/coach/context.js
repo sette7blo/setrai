@@ -1,6 +1,7 @@
 // What the coach may tell the model about the user's training, gathered from
 // the owning services (instruction.md 20). Each part is small and only sent
 // when a task needs it.
+import { structureLines } from './formats.js'
 
 const RECENT_LIMIT = 8
 
@@ -37,7 +38,7 @@ export function sessionSummary(session, unit = 'kg') {
 const PROGRAM_LIMIT = 40
 
 // A saved program as the plan it is: its exercises with sets, reps, rest and
-// the muscles they work, and the circuit or interval format when it has one.
+// the muscles they work, and its EMOM sections and supersets when it has them.
 export function programSummary(program, musclesOf = () => '') {
   const dose = (item) => {
     const reps = item.reps ? ` x ${item.reps}` : ''
@@ -45,13 +46,13 @@ export function programSummary(program, musclesOf = () => '') {
     const muscles = musclesOf(item.exerciseId)
     return `${item.exerciseName}${muscles ? ` (${muscles})` : ''}: ${item.sets ?? 1}${reps}${rest}`
   }
-  const formats = [...new Set((program.blocks ?? []).map((block) => block?.type).filter((type) => type && type !== 'straight'))]
+  const structure = structureLines(program.blocks)
   return {
     name: program.name,
     ...(program.description ? { description: String(program.description).slice(0, 300) } : {}),
     ...(program.difficulty ? { difficulty: program.difficulty } : {}),
     ...(program.tags?.length ? { tags: program.tags } : {}),
-    ...(formats.length ? { format: formats.join(', ') } : {}),
+    ...(structure.length ? { structure } : {}),
     exercises: (program.exercises ?? []).map(dose)
   }
 }

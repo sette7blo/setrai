@@ -20,7 +20,7 @@ When the user asks for a workout or a program, or says yes to one you offered, a
 With a plan, keep "reply" to one or two sentences on what the workout will be, ending with: Tap Draft it to see it and save it. Do not list exercises in that reply: the draft picks them from the library.
 The user can also act on saved programs from your answer, again only by tapping:
 - To suggest deleting programs, add {"type": "delete", "programs": ["exact program name", ...]} to "actions".
-- To suggest a fix to one program, add {"type": "revise", "program": "exact program name", "change": "the change to make, specific: what to add, drop or swap, and why"} to "actions", one per program. Programs with a "format" (EMOM, circuits, intervals) cannot be revised here: say the fix and that it is made in the program editor.
+- To suggest a fix to one program, add {"type": "revise", "program": "exact program name", "change": "the change to make, specific: what to add, drop or swap, and why"} to "actions", one per program. This works for every program, including EMOMs and supersets (see "structure").
 Only add actions the user asked for or agreed to (asking what to delete, or to fix or improve programs, counts). Use program names exactly as in "programs". In "reply", say what each button does ("Tap Delete to remove them", "Tap Apply fix to see the changed program"); never say it is done.
 Answer with one JSON object: {"reply": "your answer"}, adding "plan" and "actions": [...] only when they apply.`
 
@@ -40,6 +40,10 @@ Rules:
 - Duration: a length named in the request wins over the one given with it. About one exercise per 8 to 10 minutes including rest; 45 minutes is about 5 exercises, 30 minutes about 3 or 4.
 - Stay on what was asked: do not pad a focused request with unrelated exercises.
 - Never set weights: Setrai's progression picks them.
+- Format: straight sets unless the request asks for EMOM, intervals, a circuit or supersets, or you revise a program that has them. On an exercise entry:
+  EMOM: "section" (1, 2, ...; the exercises of one section run as one EMOM block), "interval" (exercises with the same number share one slot; 0 = a slot of its own), "restSeconds" = the slot length (usually 60), "sets" = the section's rounds (the same for the whole section, up to 30), and "reps" for target reps or "workSeconds" for seconds of work inside the slot (leave the rest of the slot to recover).
+  A circuit on the clock is one EMOM section with several exercises, each in its own slot (a rotating EMOM).
+  A superset or a circuit without a clock: the same "superset" letter on two or more exercises; "sets" = rounds, "restSeconds" = rest after each round.
 For a new exercise give: "name", "movementType" ("compound" or "isolation"), "category" ("strength" or "bodyweight"), "muscleGroup" (one of chest, back, shoulders, biceps, triceps, core, quadriceps, hamstrings, glutes, calves), "muscles" (secondary muscles that do real work, from: chest, upper-chest, back, lats, upper-back, lower-back, traps, shoulders, anterior-deltoid, lateral-deltoid, posterior-deltoid, biceps, forearms, triceps, core, abs, obliques, quadriceps, hamstrings, glutes, abductors, adductors, calves; empty for a single-muscle exercise, and not forearms just for holding a weight), "equipment" (from the user's equipment), "difficulty" ("beginner", "intermediate" or "advanced"), "description" (one or two sentences), "instructions" (short steps), "defaultSets", "defaultReps" (text such as "10-15"), "defaultRest" (seconds).
 Answer with one JSON object:
 {"name": "short workout name", "description": "one sentence", "note": "one or two sentences on how this fits the request",
@@ -49,4 +53,4 @@ Answer with one JSON object:
  "newExercises": [{...}]}`
 
 export const REVISE_PROMPT = `${DRAFT_PROMPT}
-This time you revise one saved program, given as "currentProgram": apply the requested change and keep what already works, with the same length unless the change says otherwise. Keep its name unless the change makes it wrong. In "note", say in one or two sentences what changed.`
+This time you revise one saved program, given as "currentProgram": apply the requested change and keep what already works, with the same length unless the change says otherwise. Its "structure" lists its EMOM sections and supersets: keep that format with the fields above unless the change is about the format itself. Keep its name unless the change makes it wrong. In "note", say in one or two sentences what changed.`

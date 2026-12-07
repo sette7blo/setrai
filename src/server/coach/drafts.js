@@ -1,6 +1,7 @@
 // Checks a coach draft (from the model, or sent back by the client on Save)
 // against the library, the user's equipment and the exercise taxonomy. What
 // cannot be used is dropped; a draft with no exercise left is refused.
+import { formatFields, maxSets, settleFormats } from './formats.js'
 import { readFileSync } from 'node:fs'
 
 const taxonomy = JSON.parse(readFileSync(new URL('../../shared/exercise-taxonomy.json', import.meta.url), 'utf8'))
@@ -92,17 +93,23 @@ export function checkDraft(input, { library, owned, scope }) {
     const key = ref.exerciseId ? `id${ref.exerciseId}` : `new${ref.newIndex}`
     if (used.has(key)) continue
     used.add(key)
+    // Today's workout runs as plain sets, so it carries no format.
+    const format = scope === 'today' ? {} : formatFields(raw)
     exercises.push({
       ...ref,
       name: known ? known.name : fresh[ref.newIndex].name,
-      sets: int(raw.sets, 1, 10, 3),
-      reps: text(String(raw.reps ?? ''), 40) || '8-12',
+      sets: int(raw.sets, 1, scope === 'today' ? 10 : maxSets(raw), 3),
+      // Timed work with no reps reads as its seconds, as the builder shows it.
+      reps: text(String(raw.reps ?? ''), 40) || (format.workSeconds ? `${format.workSeconds} s` : '8-12'),
       restSeconds: int(raw.restSeconds, 0, 600, 90),
-      notes: text(raw.notes, 200)
+      notes: text(raw.notes, 200),
+      ...format
     })
     if (exercises.length >= 12) break
   }
   if (!exercises.length) throw unusable('The coach could not build a workout from your library and equipment. Try asking differently.')
+
+  settleFormats(exercises)
 
   // Only new exercises the workout uses are kept, renumbered in order.
   const kept = [...new Set(exercises.filter((entry) => entry.newIndex !== undefined).map((entry) => entry.newIndex))]

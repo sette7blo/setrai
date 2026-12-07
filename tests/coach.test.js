@@ -233,27 +233,35 @@ test('saved programs reach the coach as plans', () => {
     name: 'Easy Upper', description: 'Upper body, light', difficulty: 'beginner', tags: ['Upper'],
     exercises: ['Dumbbell Floor Press: 3 x 8-12, rest 60 s', 'Plank: 3']
   })
-  assert.equal(programSummary({ name: 'Cardio', blocks: [{ type: 'emom' }, { type: 'emom' }], exercises: [] }).format, 'emom')
+  const cardio = programSummary({ name: 'Cardio', exercises: [], blocks: [
+    { type: 'emom', rounds: 5, intervals: [{ durationSec: 60, steps: [{ exerciseSlug: 'burpees', exerciseName: 'Burpees', targetReps: '8' }] }, { durationSec: 60, steps: [{ exerciseSlug: 'jj', exerciseName: 'Jumping Jack', targetDurationSec: 40 }] }] },
+    { type: 'straight', rounds: 3, restAfterRoundSec: 90, steps: [{ exerciseSlug: 'a', exerciseName: 'Row', targetReps: '10' }, { exerciseSlug: 'b', exerciseName: 'Press', targetReps: '10' }] }
+  ] })
+  assert.deepEqual(cardio.structure, [
+    'EMOM section 1, 5 rounds: [60 s: Burpees x 8] [60 s: Jumping Jack 40 s]',
+    'Superset 1, 3 rounds, rest 90 s after each round: Row x 10, Press x 10'
+  ])
   const withMuscles = programSummary({ name: 'Pull', exercises: [{ exerciseId: 7, exerciseName: 'Row', sets: 3, reps: '10' }] }, (id) => (id === 7 ? 'back; also biceps' : ''))
   assert.deepEqual(withMuscles.exercises, ['Row (back; also biceps): 3 x 10'])
 })
 
-test('delete and fix buttons match saved programs by name and skip timed formats', () => {
+test('delete and fix buttons match saved programs by name', () => {
   const programs = [
     { id: 1, name: 'Upper', blocks: [] },
     { id: 2, name: 'Upper Body', blocks: [{ type: 'emom' }] },
     { id: 3, name: 'Easy Upper', blocks: [] }
   ]
   const actions = chatActions({ actions: [
-    { type: 'delete', programs: ['upper', 'Upper Body', 'Nope'] },
+    { type: 'delete', programs: ['upper', 'Nope'] },
     { type: 'revise', program: 'Easy Upper', change: 'Add a dumbbell row' },
     { type: 'revise', program: 'Upper Body', change: 'Drop the stretch' },
     { type: 'revise', program: 'Upper', change: 'Add a press' },
     { type: 'rename', program: 'Easy Upper' }
   ] }, programs)
   assert.deepEqual(actions, [
-    { type: 'delete', programs: [{ id: 1, name: 'Upper' }, { id: 2, name: 'Upper Body' }] },
-    { type: 'revise', program: { id: 3, name: 'Easy Upper' }, change: 'Add a dumbbell row' }
+    { type: 'delete', programs: [{ id: 1, name: 'Upper' }] },
+    { type: 'revise', program: { id: 3, name: 'Easy Upper' }, change: 'Add a dumbbell row' },
+    { type: 'revise', program: { id: 2, name: 'Upper Body' }, change: 'Drop the stretch' }
   ])
   assert.deepEqual(chatActions({ reply: 'hi' }, programs), [])
 })
@@ -277,5 +285,55 @@ test('a fix is drafted from the current program and replaces it only on Save', a
     assert.equal(after.exercises[0].sets, 3)
     assert.deepEqual(after.tags, ['core'])
     assert.equal(after.description, 'Trunk work')
+  } finally { t.cleanup() }
+})
+
+test('a fix to an EMOM program keeps its sections and saves blocks the builder can read', async () => {
+  const answer = {
+    name: 'Cardio Carnage',
+    exercises: [
+      { exerciseId: 0, sets: 12, reps: '8', restSeconds: 60, section: 1 },
+      { exerciseId: 0, sets: 99, reps: '', restSeconds: 60, section: 1, workSeconds: 40 },
+      { exerciseId: 0, sets: 3, reps: '10', restSeconds: 90, superset: 'a' },
+      { exerciseId: 0, sets: 3, reps: '30 s', restSeconds: 60, superset: 'b' }
+    ]
+  }
+  const t = setup([answer])
+  try {
+    const [burpees, jacks, squat, plank] = ['Burpees', 'Jumping Jack', 'Bodyweight Squat', 'Plank'].map((name) => t.byName(name))
+    answer.exercises.forEach((entry, index) => { entry.exerciseId = [burpees, jacks, squat, plank][index].id })
+    const program = t.programService.createProgram({
+      name: 'Cardio Carnage', tags: ['Cardio'],
+      exercises: [{ exerciseId: burpees.id, sets: 10, reps: '5', restSeconds: 60 }],
+      blocks: [{ type: 'emom', rounds: 10, intervals: [{ durationSec: 60, steps: [{ exerciseSlug: burpees.slug, exerciseName: 'Burpees', targetReps: '5' }] }] }]
+    })
+    const { draft } = await t.coach.draft({ request: 'Make it one rotating EMOM', scope: 'replace', programId: program.id })
+    assert.match(t.calls[0].messages[0].content, /EMOM section 1, 10 rounds: \[60 s: Burpees x 5\]/)
+    // one round count per section; the lone superset letter is dropped
+    assert.deepEqual(draft.exercises.map((entry) => [entry.sets, entry.section, entry.superset]), [[12, 1, undefined], [12, 1, undefined], [3, undefined, undefined], [3, undefined, undefined]])
+    t.coach.save({ draft, pictures: {} })
+    const saved = t.programService.getProgram(program.id)
+    assert.equal(saved.blocks.length, 1)
+    assert.equal(saved.blocks[0].type, 'emom')
+    assert.equal(saved.blocks[0].rounds, 12)
+    assert.deepEqual(saved.blocks[0].intervals.map((interval) => interval.steps.map((step) => [step.exerciseSlug, step.targetReps, step.targetDurationSec])), [[[burpees.slug, '8', undefined]], [[jacks.slug, '40 s', 40]]])
+    assert.deepEqual(saved.tags, ['Cardio'])
+  } finally { t.cleanup() }
+})
+
+test('today\'s workout drops formats, and a plain fix clears old blocks', async () => {
+  const t = setup([])
+  try {
+    const plank = t.byName('Plank')
+    const today = checkDraft({ exercises: [{ exerciseId: plank.id, sets: 20, reps: '30 s', restSeconds: 60, section: 1 }] }, { library: t.exerciseService.listExercises(), owned: ['bodyweight'], scope: 'today' })
+    assert.equal(today.exercises[0].section, undefined)
+    assert.ok(today.exercises[0].sets <= 10)
+    const program = t.programService.createProgram({
+      name: 'Timed', exercises: [{ exerciseId: plank.id, sets: 5, reps: '30 s', restSeconds: 60 }],
+      blocks: [{ type: 'emom', rounds: 5, intervals: [{ durationSec: 60, steps: [{ exerciseSlug: plank.slug, targetDurationSec: 30 }] }] }]
+    })
+    const draft = { scope: 'replace', programId: program.id, name: 'Timed', exercises: [{ exerciseId: plank.id, sets: 3, reps: '30 s', restSeconds: 60 }], newExercises: [] }
+    t.coach.save({ draft, pictures: {} })
+    assert.deepEqual(t.programService.getProgram(program.id).blocks, [])
   } finally { t.cleanup() }
 })

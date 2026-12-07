@@ -3,7 +3,7 @@ import { currentCapabilities } from '../app/capabilities.js'
 import { iconElement } from '../app/navigation.js'
 import { readableApiError } from '../shared/api/errors.js'
 import { createExerciseImage } from '../exercises/image.js'
-import { draftWorkout, makeExercisePicture, saveDraft, type CoachDraft, type NewExercise } from './api.js'
+import { draftWorkout, makeExercisePicture, saveDraft, type CoachDraft, type DraftExercise, type NewExercise } from './api.js'
 import type { CoachSheet } from './sheet.js'
 
 const DURATIONS = [20, 30, 45, 60]
@@ -138,6 +138,57 @@ function newExerciseCard(exercise: NewExercise, onPicture: (url: string | null, 
   return card
 }
 
+function draftItem(entry: DraftExercise, dose: string): HTMLElement {
+  const item = document.createElement('li')
+  const name = document.createElement('strong')
+  name.textContent = entry.name
+  const detail = document.createElement('span')
+  detail.textContent = `${dose}${entry.notes ? `. ${entry.notes}` : ''}`
+  item.append(name, detail)
+  if (entry.newIndex !== undefined) item.classList.add('coach-draft__item--new')
+  return item
+}
+
+function draftList(items: HTMLElement[], heading = ''): HTMLElement[] {
+  const list = document.createElement('ol')
+  list.className = 'coach-draft__list'
+  list.append(...items)
+  return heading ? [line(heading, 'coach-draft__group'), list] : [list]
+}
+
+// The exercises in the order a workout runs them: straight sets, supersets,
+// then each EMOM section with its slots.
+function draftGroups(entries: DraftExercise[]): HTMLElement[] {
+  const target = (entry: DraftExercise): string => (entry.workSeconds ? `${entry.workSeconds} s of work` : `x ${entry.reps}`)
+  const plain = entries.filter((entry) => !entry.section && !entry.superset)
+  const groups: HTMLElement[] = []
+  if (plain.length) groups.push(...draftList(plain.map((entry) => draftItem(entry, `${entry.sets} x ${entry.reps}, rest ${entry.restSeconds} s`)), plain.length === entries.length ? '' : 'Sets'))
+  const supersets = [...new Set(entries.map((entry) => entry.superset).filter(Boolean))]
+  supersets.forEach((letter, index) => {
+    const rows = entries.filter((entry) => !entry.section && entry.superset === letter)
+    groups.push(...draftList(rows.map((entry) => draftItem(entry, target(entry))), `Superset ${index + 1}: ${rows[0].sets} rounds, rest ${rows[0].restSeconds} s after each`))
+  })
+  const sections = [...new Set(entries.map((entry) => entry.section).filter((value): value is number => Boolean(value)))].sort((a, b) => a - b)
+  for (const section of sections) {
+    const rows = entries.filter((entry) => entry.section === section)
+    // Exercises sharing an interval number share one slot; the rest get their own.
+    const slots: number[] = []
+    const seen = new Map<number, number>()
+    const items = rows.map((entry) => {
+      let number = entry.interval ? seen.get(entry.interval) : undefined
+      if (number === undefined) {
+        slots.push(entry.restSeconds)
+        number = slots.length
+        if (entry.interval) seen.set(entry.interval, number)
+      }
+      return draftItem(entry, `Slot ${number}, ${entry.restSeconds} s: ${target(entry)}`)
+    })
+    const total = rows[0].sets * slots.reduce((sum, seconds) => sum + seconds, 0)
+    groups.push(...draftList(items, `EMOM ${sections.length > 1 ? `${section} ` : ''}· ${rows[0].sets} rounds, about ${Math.round(total / 60)} min`))
+  }
+  return groups
+}
+
 export function showDraft(sheet: CoachSheet, draft: CoachDraft): void {
   const body = document.createElement('div')
   body.className = 'coach-draft'
@@ -145,19 +196,7 @@ export function showDraft(sheet: CoachSheet, draft: CoachDraft): void {
   if (draft.note) body.append(line(draft.note, 'coach-muted'))
   if (draft.scope === 'replace' && draft.before?.length) body.append(line(`Now: ${draft.before.join(', ')}`, 'coach-muted coach-draft__before'))
   if (draft.safety) body.append(line(draft.safety, 'coach-safety'))
-  const list = document.createElement('ol')
-  list.className = 'coach-draft__list'
-  for (const entry of draft.exercises) {
-    const item = document.createElement('li')
-    const name = document.createElement('strong')
-    name.textContent = entry.name
-    const dose = document.createElement('span')
-    dose.textContent = `${entry.sets} x ${entry.reps}, rest ${entry.restSeconds} s${entry.notes ? `. ${entry.notes}` : ''}`
-    item.append(name, dose)
-    if (entry.newIndex !== undefined) item.classList.add('coach-draft__item--new')
-    list.append(item)
-  }
-  body.append(list, line('Weights come from your progression when you train.', 'coach-muted'))
+  body.append(...draftGroups(draft.exercises), line('Weights come from your progression when you train.', 'coach-muted'))
   if (draft.leftOut.length) {
     const out = document.createElement('details')
     out.className = 'coach-left-out'

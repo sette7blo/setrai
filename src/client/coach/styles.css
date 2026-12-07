@@ -86,6 +86,7 @@ html[data-section="/today"] .app-frame:has(.now-training:not([hidden])) .coach-f
 .coach-draft { display: grid; gap: 12px; }
 .coach-draft__name { margin: 0; font-size: var(--text-title); font-weight: var(--weight-bold); }
 .coach-safety { margin: 0; padding: 10px 12px; border-left: 3px solid var(--color-error); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-error) 8%, transparent); }
+.coach-draft__group { margin: 4px 0 -4px; font-weight: var(--weight-bold); }
 .coach-draft__list { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
 .coach-draft__list li { display: grid; gap: 2px; }
 .coach-draft__list span { color: var(--color-muted-strong); font-size: var(--text-meta); }

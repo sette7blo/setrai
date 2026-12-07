@@ -2,6 +2,7 @@
 // stored on Save (instruction.md, Coach). Services are passed in; the coach
 // writes only through them.
 import { checkDraft, checkPictures } from './drafts.js'
+import { buildBlocks, hasFormat } from './formats.js'
 import { ASK_PROMPT, DRAFT_PROMPT, REVIEW_PROMPT, REVISE_PROMPT } from './prompts.js'
 
 const MAX_TURNS = 12
@@ -44,10 +45,9 @@ export function chatPlan(answer) {
 const MAX_DELETE = 8
 const MAX_REVISE = 4
 
-// A program the coach may revise: saved, not Quick Workout's, and without a
-// timed format whose steps would no longer match its exercises.
+// A program the coach may revise: saved, not Quick Workout's.
 function revisable(program) {
-  return Boolean(program && !program.isTemporary && !(program.blocks ?? []).length)
+  return Boolean(program && !program.isTemporary)
 }
 
 // Delete and Apply fix buttons the answer offers, matched to saved programs by
@@ -144,6 +144,8 @@ export function createCoachService({ aiService, context, exerciseService, progra
         created.push(exerciseService.createExercise({ ...exercise, imageUrl: images.get(index) ?? '' }, { requireMovementType: true }))
       }
       const idOf = (entry) => (entry.exerciseId ?? created[entry.newIndex].id)
+      const slugOf = (entry) => (entry.exerciseId !== undefined ? exerciseService.getExercise(entry.exerciseId).slug : created[entry.newIndex].slug)
+      const blocks = plan.scope === 'today' ? [] : buildBlocks(plan.exercises, slugOf)
       if (plan.scope === 'today') {
         const minutes = DURATIONS.has(input?.durationMinutes) ? input.durationMinutes : 45
         const started = quickWorkoutService.start({
@@ -161,7 +163,9 @@ export function createCoachService({ aiService, context, exerciseService, progra
         const program = programService.updateProgram(id, {
           name: plan.name,
           description: plan.description,
-          exercises: plan.exercises.map((entry) => ({ exerciseId: idOf(entry), sets: entry.sets, reps: entry.reps, restSeconds: entry.restSeconds, notes: entry.notes }))
+          exercises: plan.exercises.map((entry) => ({ exerciseId: idOf(entry), sets: entry.sets, reps: entry.reps, restSeconds: entry.restSeconds, notes: entry.notes })),
+          // Always written, so a program that drops its EMOM keeps no stale steps.
+          blocks
         })
         return { scope: 'replace', program, exercises: created }
       }
@@ -169,7 +173,8 @@ export function createCoachService({ aiService, context, exerciseService, progra
         name: plan.name,
         description: plan.description,
         tags: ['coach'],
-        exercises: plan.exercises.map((entry) => ({ exerciseId: idOf(entry), sets: entry.sets, reps: entry.reps, restSeconds: entry.restSeconds, notes: entry.notes }))
+        exercises: plan.exercises.map((entry) => ({ exerciseId: idOf(entry), sets: entry.sets, reps: entry.reps, restSeconds: entry.restSeconds, notes: entry.notes })),
+        ...(hasFormat(plan.exercises) ? { blocks } : {})
       })
       return { scope: 'keep', program, exercises: created }
     } catch (error) {
