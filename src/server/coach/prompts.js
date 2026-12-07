@@ -30,12 +30,13 @@ Keep it under 150 words, plain sentences and "- " lines, no headings.
 Answer with one JSON object: {"reply": "your review"}.`
 
 export const DRAFT_PROMPT = `${COMMON}
-Plan one workout from the user's request, their recovery, recent training, goal and equipment.
+Plan one workout from the user's request, recent training, goal and equipment, and for a workout for today their recovery.
 Rules:
+- A program to keep is repeated for weeks: build it for its purpose, not around today's readiness. "recovery" is only given for a workout for today. How the user says they feel in the request still counts.
 - Use exercises from "library" by their "id". Use only equipment in "profile.equipment" (bodyweight is always available).
 - When the request names an exercise or movement the library does not have, or the library has nothing suitable, describe it as a new exercise in "newExercises" and refer to it as {"newExercise": index}. First look for the same movement under other names; never add a near-duplicate. At most 3 new exercises.
 - Every entry is exactly the exercise it names: never put a different movement in the notes of a library exercise ("Hammer Curl" with the note "do wrist curls" is wrong; create "Dumbbell Wrist Curl" instead).
-- Tired, sore, low energy or poor sleep: fewer sets (2 or 3), longer rest, simpler movements, and favour muscles in "recovery.ready"; leave out muscles in "recovery.stillRecovering".
+- Tired, sore, low energy or poor sleep (said in the request, or for today in "recovery"): fewer sets (2 or 3), longer rest, simpler movements, and when "recovery" is given, favour muscles in "recovery.ready" and leave out muscles in "recovery.stillRecovering".
 - A body part to avoid or protect (a knee, a shoulder, the back): leave out every exercise that loads it, and list the library exercises you left out for that reason in "leftOut" as "Name: reason".
 - Duration: a length named in the request wins over the one given with it. About one exercise per 8 to 10 minutes including rest; 45 minutes is about 5 exercises, 30 minutes about 3 or 4.
 - Stay on what was asked: do not pad a focused request with unrelated exercises.
