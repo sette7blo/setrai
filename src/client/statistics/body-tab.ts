@@ -10,6 +10,7 @@ import { deleteBodyWeight, saveBodyWeight } from '../profile/body-weight/api.js'
 import { newestFirst, oldestFirst } from '../profile/body-weight/format.js'
 import { displayWeightFromKg, formatBodyWeightFromKg, inputWeightToKg } from '../profile/weight-units.js'
 import type { StatisticsOverview } from './types.js'
+import { chartAxis } from './format.js'
 import { createBodyShareExperience } from './body-share.js'
 import { stackCardNote, statsCard } from './card.js'
 
@@ -75,8 +76,8 @@ function trendCard(entries: BodyWeightEntry[], profile: Profile): { card: HTMLEl
   chart.className = 'body-chart'
   const sorted = oldestFirst(entries).slice(-12)
   const values = sorted.map((entry) => displayWeightFromKg(entry.weightKg, unit))
-  const min = Math.min(...values) * .995
-  const max = Math.max(...values) * 1.005
+  const axis = chartAxis(Math.min(...values), Math.max(...values))
+  const { min, max } = axis
   const range = max - min || 1
   const width = 400
   const height = 120
@@ -89,11 +90,9 @@ function trendCard(entries: BodyWeightEntry[], profile: Profile): { card: HTMLEl
   const polyline = points.map((point) => point.join(',')).join(' ')
   const areaPath = `M${points[0].join(',')} ${points.slice(1).map((point) => `L${point.join(',')}`).join(' ')} L${points[points.length - 1][0]},${height - pad / 2} L${points[0][0]},${height - pad / 2} Z`
   let yLabels = ''
-  const steps = 4
-  for (let index = 0; index <= steps; index += 1) {
-    const value = min + (range * index / steps)
-    const y = pad / 2 + (1 - index / steps) * (height - pad)
-    yLabels += `<text x="${pad - 6}" y="${y.toFixed(1)}" text-anchor="end" dominant-baseline="middle">${value.toFixed(0)}</text>`
+  for (const value of axis.ticks) {
+    const y = pad / 2 + (1 - (value - min) / range) * (height - pad)
+    yLabels += `<text x="${pad - 6}" y="${y.toFixed(1)}" text-anchor="end" dominant-baseline="middle">${axis.label(value)}</text>`
     yLabels += `<line x1="${pad}" y1="${y.toFixed(1)}" x2="${width - pad}" y2="${y.toFixed(1)}" />`
   }
   chart.innerHTML = `<svg viewBox="0 0 ${width} ${height + 16}" role="img" aria-label="Body-weight trend">${yLabels}<path class="body-chart-area" d="${areaPath}"/><polyline points="${polyline}" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${points.map(([x, y], index) => `<circle cx="${x}" cy="${y}" r="3"><title>${shortDate(sorted[index].date)}: ${formatBodyWeightFromKg(sorted[index].weightKg, unit)}</title></circle>`).join('')}<text class="body-chart-date" x="${pad}" y="${height + 10}">${shortDate(sorted[0].date)}</text><text class="body-chart-date" x="${width - pad}" y="${height + 10}" text-anchor="end">${shortDate(sorted[sorted.length - 1].date)}</text></svg>`

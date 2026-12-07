@@ -79,3 +79,27 @@ export function weeklyVolumeForRange(
 export function recordText(weightKg: number, unit: WeightUnit): string {
   return formatWeightFromKg(weightKg, unit)
 }
+
+export interface ChartAxis {
+  min: number
+  max: number
+  // Bottom to top, evenly spaced on a round step.
+  ticks: number[]
+  label: (value: number) => string
+}
+
+const NICE_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100]
+
+// A value axis on round steps, about four intervals, labelled with only as many
+// decimals as the step needs, so no two labels read the same.
+export function chartAxis(low: number, high: number, intervals = 4): ChartAxis {
+  const raw = Math.max(high - low, 0) / intervals
+  const step = NICE_STEPS.find((candidate) => candidate >= raw - 1e-9) ?? NICE_STEPS[NICE_STEPS.length - 1]
+  let min = Math.floor(low / step + 1e-9) * step
+  let max = Math.ceil(high / step - 1e-9) * step
+  if (max - min < step * 2) { min -= step; max += step }
+  const count = Math.round((max - min) / step)
+  const ticks = Array.from({ length: count + 1 }, (_, index) => Math.round((min + index * step) * 1000) / 1000)
+  const decimals = Number.isInteger(step) ? 0 : Number.isInteger(step * 10) ? 1 : 2
+  return { min, max, ticks, label: (value) => value.toFixed(decimals) }
+}
