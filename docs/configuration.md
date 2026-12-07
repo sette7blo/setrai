@@ -297,6 +297,7 @@ can serve both apps. Core training never needs AI.
 | `AI_TEXT_MODEL` | empty | No | Chat model for the coach. A reasoning model (one that thinks before answering) gives much better reviews and drafts; answers then take about 30 seconds |
 | `AI_IMAGE_MODEL` | empty | No | Image model for exercise pictures; empty turns pictures off |
 | `AI_TIMEOUT_SECONDS` | `300` | No | How long one call to the provider may take before it fails with "The AI service did not answer in time". Raise it for a slow local model |
+| `AI_REASONING_EFFORT` | empty | No | `low`, `medium` or `high`: how long a reasoning model thinks before a coach answer. Lower is faster with less depth. Empty uses the provider's default; not every model accepts it (xAI's grok-4.7 does), and one that does not answers with an error |
 
 All of them need a restart.
 

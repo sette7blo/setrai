@@ -76,8 +76,10 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
     }
   }
 
-  async function chatJson({ model, messages }) {
-    const body = await post('/chat/completions', { model, messages, response_format: { type: 'json_object' } })
+  // reasoningEffort: how long a reasoning model thinks; left out, the
+  // provider's default.
+  async function chatJson({ model, messages, reasoningEffort = null }) {
+    const body = await post('/chat/completions', { model, messages, response_format: { type: 'json_object' }, ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) })
     return parseAnswer(body?.choices?.[0]?.message?.content)
   }
 

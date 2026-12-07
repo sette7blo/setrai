@@ -102,3 +102,16 @@ test('a provider call waits five minutes by default, AI_TIMEOUT_SECONDS when set
     clearTimeout(alive)
   }
 })
+
+test('a set reasoning effort goes with chat calls only; unset sends nothing', async () => {
+  const { fetch, calls } = fakeFetch((call) => (call.url.endsWith('/chat/completions')
+    ? json({ choices: [{ message: { content: '{"ok":true}' } }] })
+    : json({ data: [{ b64_json: PNG.toString('base64') }] })))
+  const tuned = createAiService({ ...config, reasoningEffort: 'low' }, { fetch })
+  await tuned.answerJson({ system: 's', messages: [] })
+  await tuned.picture({ prompt: 'A plank' })
+  await createAiService(config, { fetch }).answerJson({ system: 's', messages: [] })
+  assert.equal(calls[0].body.reasoning_effort, 'low')
+  assert.equal('reasoning_effort' in calls[1].body, false)
+  assert.equal('reasoning_effort' in calls[2].body, false)
+})
