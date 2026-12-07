@@ -55,6 +55,12 @@ export interface DraftExercise {
   reps: string
   restSeconds: number
   notes: string
+  // Format, as in the program builder: an EMOM section and shared slot (sets
+  // are rounds, restSeconds the slot length), or a superset group.
+  section?: number
+  interval?: number
+  workSeconds?: number
+  superset?: string
 }
 
 export interface NewExercise {

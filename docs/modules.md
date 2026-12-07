@@ -887,7 +887,9 @@ src/client/coach/
   from the profile, recovery, sessions, statistics, exercise and program services
   (weights in the user's unit); `prompts.js`; `drafts.js` checks a draft
   against the library, owned equipment and the taxonomy (`checkDraft`,
-  `checkPictures`); `service.js` has `ask`, `review`, `draft` and `save`, where
+  `checkPictures`); `formats.js` checks EMOM and superset fields on draft
+  exercises with the builder's rules and builds program blocks from them as
+  `builder-plan.ts` does; `service.js` has `ask`, `review`, `draft` and `save`, where
   Save creates new exercises then the program or today's started workout and
   removes the exercises again if a later step fails;
 - routes `POST /api/coach/ask` (`{ messages, focus }` to `{ reply, plan?,

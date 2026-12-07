@@ -740,10 +740,14 @@ with four starting points:
   An answer can also offer buttons on saved programs. **Delete** names the
   programs and asks for a second tap; past workouts keep their history.
   **Apply fix to <program>** drafts the changed program next to its current
-  exercises, and **Save changes** replaces it (its tags are kept). Programs
-  with a timed format (EMOM, circuits, intervals) are not fixed from the coach,
-  since their timed steps would no longer match; it says the fix to make in
-  the program editor instead. Opened from an exercise or a
+  exercises, and **Save changes** replaces it (its tags are kept). Formats
+  are part of the fix: the coach sees a program's EMOM sections and supersets
+  and drafts them with the program builder's own fields (EMOM section and
+  shared slot, work seconds, superset group). Setrai builds the blocks the way
+  the builder does, so a fixed program opens in the builder as drafted. The
+  draft shows them grouped (sets, supersets, each EMOM with its slots and
+  length). Written programs can use these formats too; today's workout runs
+  as plain sets. Opened from an exercise or a
   finished workout, that one is included and the questions start from it. The
   conversation lasts while the page is open. The coach cannot save anything
   from the conversation and never says it did: when the user asks for a
