@@ -2,7 +2,7 @@
 // stored on Save (instruction.md, Coach). Services are passed in; the coach
 // writes only through them.
 import { checkDraft, checkPictures } from './drafts.js'
-import { buildBlocks, hasFormat } from './formats.js'
+import { buildBlocks, draftSeconds, hasFormat, programSeconds } from './formats.js'
 import { ASK_PROMPT, DRAFT_PROMPT, REVIEW_PROMPT, REVISE_PROMPT } from './prompts.js'
 
 const MAX_TURNS = 12
@@ -41,6 +41,10 @@ export function chatPlan(answer) {
     durationMinutes: DURATIONS.has(minutes) ? minutes : 45
   }
 }
+
+// A change that talks about time or length may change how long a program is.
+const LENGTH_WORDS = /\d+\s*(?:min|minutes?|rounds?|sets?|s\b|sec)|shorter|longer|quick|faster|length|duration|time/i
+const LENGTH_DRIFT = 0.25
 
 const MAX_DELETE = 8
 const MAX_REVISE = 4
@@ -108,10 +112,28 @@ export function createCoachService({ aiService, context, exerciseService, progra
     const profile = context.profile()
     const facts = { profile, recovery: context.recovery(), currentProgram: context.program(programId), library: context.library() }
     const answer = await aiService.answerJson({ system: REVISE_PROMPT, messages: [data(facts), { role: 'user', content: `Revise "${current.name}": ${change}` }] })
-    // A revision that leaves out the name or description keeps the current ones.
-    const revised = { ...answer, name: answer?.name || current.name, description: answer?.description || current.description }
-    const checked = checkDraft(revised, { library: exerciseService.listExercises(), owned: profile.equipment, scope: 'replace' })
-    return { draft: { ...checked, programId, before: current.exercises.map((entry) => entry.exerciseName), durationMinutes: 45 } }
+    const check = (value) => checkDraft(
+      // A revision that leaves out the name or description keeps the current ones.
+      { ...value, name: value?.name || current.name, description: value?.description || current.description },
+      { library: exerciseService.listExercises(), owned: profile.equipment, scope: 'replace' }
+    )
+    let checked = check(answer)
+    const minutesNow = Math.round(programSeconds(current) / 60)
+    const minutesOf = (draft) => Math.round(draftSeconds(draft.exercises) / 60)
+    // The model sometimes changes the length when nobody asked; it gets one
+    // more try with both lengths, and its first draft stands if that fails.
+    if (minutesNow > 0 && !LENGTH_WORDS.test(change) && Math.abs(minutesOf(checked) - minutesNow) / minutesNow > LENGTH_DRIFT) {
+      try {
+        const again = await aiService.answerJson({ system: REVISE_PROMPT, messages: [
+          data(facts),
+          { role: 'user', content: `Revise "${current.name}": ${change}` },
+          { role: 'assistant', content: JSON.stringify(answer) },
+          { role: 'user', content: `That draft takes about ${minutesOf(checked)} minutes; "${current.name}" takes about ${minutesNow} minutes now and I did not ask to change that. Give the whole revised program again at about ${minutesNow} minutes (for an EMOM, change the rounds).` }
+        ] })
+        checked = check(again)
+      } catch { /* The first draft stands; the draft shows both lengths. */ }
+    }
+    return { draft: { ...checked, programId, before: current.exercises.map((entry) => entry.exerciseName), beforeMinutes: minutesNow, minutes: minutesOf(checked), durationMinutes: 45 } }
   }
 
   async function draft({ request, scope, durationMinutes, programId } = {}) {

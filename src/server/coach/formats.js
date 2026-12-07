@@ -127,3 +127,24 @@ export function structureLines(blocks) {
     return `Superset ${superset}, ${block.rounds} rounds${rest}: ${(block.steps ?? []).map((step) => `${step.exerciseName ?? step.exerciseSlug} ${target(step)}`.trim()).join(', ')}`
   })
 }
+
+// A program's length the way the program cards estimate it
+// (src/client/workouts/program-taxonomy.ts): 45 s a set plus rest between
+// sets for strength work, plus each EMOM's time.
+export function programSeconds(program) {
+  const blocks = program.blocks ?? []
+  const timed = new Set(blocks.filter((block) => block.type === 'emom').flatMap((block) => (block.intervals ?? []).flatMap((interval) => interval.steps.map((step) => step.exerciseSlug))))
+  const straight = new Set(blocks.filter((block) => block.type === 'straight').flatMap((block) => (block.steps ?? []).map((step) => step.exerciseSlug)))
+  const strength = (program.exercises ?? [])
+    .filter((entry) => !timed.has(entry.exerciseSlug) || straight.has(entry.exerciseSlug))
+    .reduce((sum, entry) => sum + entry.sets * 45 + Math.max(0, entry.sets - 1) * (entry.restSeconds ?? 0), 0)
+  const emom = blocks.filter((block) => block.type === 'emom')
+    .reduce((sum, block) => sum + (block.totalDurationSec ?? block.rounds * (block.intervals ?? []).reduce((total, interval) => total + interval.durationSec, 0)), 0)
+  return strength + emom
+}
+
+// The same estimate for checked draft exercises.
+export function draftSeconds(entries) {
+  const slugOf = (entry) => `draft-${entries.indexOf(entry)}`
+  return programSeconds({ exercises: entries.map((entry) => ({ ...entry, exerciseSlug: slugOf(entry) })), blocks: buildBlocks(entries, slugOf) })
+}

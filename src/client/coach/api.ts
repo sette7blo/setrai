@@ -83,6 +83,9 @@ export interface CoachDraft {
   // A fix to a saved program: which one, and its exercises before the change.
   programId?: number
   before?: string[]
+  // How long the program takes now and with the fix, as the program cards estimate.
+  beforeMinutes?: number
+  minutes?: number
   name: string
   description: string
   note: string
