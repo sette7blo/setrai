@@ -21,6 +21,12 @@ function parsePort(value, fallback) {
   return port
 }
 
+// Whole seconds; anything else means the default.
+function parseSeconds(value) {
+  const seconds = Number(String(value ?? '').trim())
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : null
+}
+
 export function loadConfig() {
   const dataDir = process.env.SETRAI_DATA_DIR || './data'
 
@@ -42,7 +48,8 @@ export function loadConfig() {
       baseUrl: (process.env.AI_BASE_URL || '').trim(),
       apiKey: process.env.AI_API_KEY || '',
       textModel: (process.env.AI_TEXT_MODEL || '').trim(),
-      imageModel: (process.env.AI_IMAGE_MODEL || '').trim()
+      imageModel: (process.env.AI_IMAGE_MODEL || '').trim(),
+      timeoutSeconds: parseSeconds(process.env.AI_TIMEOUT_SECONDS)
     }
   }
 }

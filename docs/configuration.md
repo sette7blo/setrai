@@ -296,6 +296,7 @@ can serve both apps. Core training never needs AI.
 | `AI_API_KEY` | empty | Yes | Sent as a Bearer token; empty for a local provider without a key |
 | `AI_TEXT_MODEL` | empty | No | Chat model for the coach. A reasoning model (one that thinks before answering) gives much better reviews and drafts; answers then take about 30 seconds |
 | `AI_IMAGE_MODEL` | empty | No | Image model for exercise pictures; empty turns pictures off |
+| `AI_TIMEOUT_SECONDS` | `300` | No | How long one call to the provider may take before it fails with "The AI service did not answer in time". Raise it for a slow local model |
 
 All of them need a restart.
 

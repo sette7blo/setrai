@@ -10,7 +10,7 @@ function httpError(message, statusCode) {
 export function createAiService(config, { fetch } = {}) {
   const textReady = Boolean(config.enabled && config.baseUrl && config.textModel)
   const imageReady = textReady && Boolean(config.imageModel)
-  const client = textReady ? createAiClient({ baseUrl: config.baseUrl, apiKey: config.apiKey, fetch }) : null
+  const client = textReady ? createAiClient({ baseUrl: config.baseUrl, apiKey: config.apiKey, fetch, ...(config.timeoutSeconds ? { timeoutMs: config.timeoutSeconds * 1000 } : {}) }) : null
 
   function needText() {
     if (!textReady) throw httpError('AI is not set up: set AI_ENABLED, AI_BASE_URL and AI_TEXT_MODEL', 503)

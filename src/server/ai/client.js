@@ -2,7 +2,8 @@
 // completions and image endpoint (configuration.md, AI). The API key is sent
 // as a Bearer token and never appears in an error or a log line.
 
-const TIMEOUT_MS = 120 * 1000
+// Reasoning models drafting a whole program can think for minutes.
+export const TIMEOUT_MS = 300 * 1000
 const MAX_DETAIL = 200
 
 function httpError(message, statusCode) {

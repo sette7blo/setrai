@@ -28,7 +28,14 @@ test('config reads the OpenAI-compatible AI settings', () => {
   const saved = { ...process.env }
   try {
     Object.assign(process.env, { AI_ENABLED: 'true', AI_BASE_URL: ' https://ai.test/v1 ', AI_API_KEY: 'k', AI_TEXT_MODEL: 't', AI_IMAGE_MODEL: 'i' })
-    assert.deepEqual(loadConfig().ai, { enabled: true, baseUrl: 'https://ai.test/v1', apiKey: 'k', textModel: 't', imageModel: 'i' })
+    delete process.env.AI_TIMEOUT_SECONDS
+    assert.deepEqual(loadConfig().ai, { enabled: true, baseUrl: 'https://ai.test/v1', apiKey: 'k', textModel: 't', imageModel: 'i', timeoutSeconds: null })
+    process.env.AI_TIMEOUT_SECONDS = ' 600 '
+    assert.equal(loadConfig().ai.timeoutSeconds, 600)
+    for (const bad of ['', '0', '-5', '1.5', 'soon']) {
+      process.env.AI_TIMEOUT_SECONDS = bad
+      assert.equal(loadConfig().ai.timeoutSeconds, null)
+    }
   } finally {
     process.env = saved
   }
