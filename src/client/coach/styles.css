@@ -54,8 +54,9 @@ html[data-section="/today"] .app-frame:has(.now-training:not([hidden])) .coach-f
 
 .coach-status { margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); }
 .coach-status:empty { display: none; }
-.coach-status--waiting { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-surface-strong); }
-.coach-waiting__time { margin-left: auto; font-variant-numeric: tabular-nums; }
+/* Dots, message, timer in one row; the message wraps between the other two. */
+.coach-status--waiting { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-surface-strong); }
+.coach-waiting__time { font-variant-numeric: tabular-nums; }
 .coach-dots { display: inline-flex; gap: 4px; }
 .coach-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--color-muted-strong); animation: coach-dot 1.2s infinite ease-in-out; }
 .coach-dots span:nth-child(2) { animation-delay: 0.15s; }
