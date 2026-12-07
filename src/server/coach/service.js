@@ -110,7 +110,8 @@ export function createCoachService({ aiService, context, exerciseService, progra
     const current = programService.getProgram(programId)
     if (!revisable(current)) throw badRequest('This program cannot be changed by the coach; edit it in the program editor')
     const profile = context.profile()
-    const facts = { profile, recovery: context.recovery(), currentProgram: context.program(programId), library: context.library() }
+    // A program is repeated for weeks: today's recovery is not an input to it.
+    const facts = { profile, currentProgram: context.program(programId), library: context.library() }
     const answer = await aiService.answerJson({ system: REVISE_PROMPT, messages: [data(facts), { role: 'user', content: `Revise "${current.name}": ${change}` }] })
     const check = (value) => checkDraft(
       // A revision that leaves out the name or description keeps the current ones.
@@ -145,7 +146,7 @@ export function createCoachService({ aiService, context, exerciseService, progra
     }
     const minutes = DURATIONS.has(durationMinutes) ? durationMinutes : 45
     const profile = context.profile()
-    const facts = { profile, recovery: context.recovery(), recentSessions: context.recentSessions(5), library: context.library() }
+    const facts = { profile, ...(scope === 'today' ? { recovery: context.recovery() } : {}), recentSessions: context.recentSessions(5), library: context.library() }
     const want = `${scope === 'today' ? 'A workout for today' : 'A workout to keep as a program'}, about ${minutes} minutes. ${ask}`
     const answer = await aiService.answerJson({ system: DRAFT_PROMPT, messages: [data(facts), { role: 'user', content: want }] })
     return { draft: { ...checkDraft(answer, { library: exerciseService.listExercises(), owned: profile.equipment, scope }), durationMinutes: minutes } }

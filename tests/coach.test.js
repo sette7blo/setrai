@@ -367,3 +367,23 @@ test('a fix that changes the length unasked is drafted once more at the program\
     assert.equal(shorter.draft.minutes, 6)
   } finally { t.cleanup() }
 })
+
+test('only a workout for today is drafted from today\'s recovery; programs and fixes are not', async () => {
+  const keepAnswer = () => ({ name: 'Plan', exercises: [{ exerciseId: 0, sets: 3, reps: '10', restSeconds: 60 }] })
+  const answers = [keepAnswer(), keepAnswer(), keepAnswer()]
+  const t = setup(answers)
+  try {
+    const plank = t.byName('Plank')
+    for (const answer of answers) answer.exercises[0].exerciseId = plank.id
+    const program = t.programService.createProgram({ name: 'Core Day', description: 'Trunk work', tags: ['core'], exercises: [{ exerciseId: plank.id, sets: 2, reps: '20 s', restSeconds: 60 }] })
+    await t.coach.draft({ request: 'Something easy', scope: 'today', durationMinutes: 30 })
+    await t.coach.draft({ request: '3 days, upper body', scope: 'keep', durationMinutes: 45 })
+    await t.coach.draft({ request: 'Hold longer', scope: 'replace', programId: program.id })
+    const sent = t.calls.map((call) => Object.keys(JSON.parse(call.messages[0].content.split('\n').slice(1).join('\n'))))
+    assert.ok(sent[0].includes('recovery'))
+    assert.ok(!sent[1].includes('recovery'))
+    assert.ok(!sent[2].includes('recovery'))
+    assert.match(t.calls[1].system, /not around today's readiness/)
+    assert.match(t.calls[1].system, /never against today's "recovery"/)
+  } finally { t.cleanup() }
+})
