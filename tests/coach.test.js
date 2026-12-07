@@ -384,5 +384,6 @@ test('only a workout for today is drafted from today\'s recovery; programs and f
     assert.ok(!sent[1].includes('recovery'))
     assert.ok(!sent[2].includes('recovery'))
     assert.match(t.calls[1].system, /not around today's readiness/)
+    assert.match(t.calls[1].system, /never against today's "recovery"/)
   } finally { t.cleanup() }
 })
