@@ -3,8 +3,9 @@ import { currentCapabilities } from '../app/capabilities.js'
 import { iconElement } from '../app/navigation.js'
 import { readableApiError } from '../shared/api/errors.js'
 import { createExerciseImage } from '../exercises/image.js'
-import { draftWorkout, makeExercisePicture, saveDraft, type CoachDraft, type DraftExercise, type NewExercise } from './api.js'
+import { draftWorkout, makeExercisePicture, saveDraft, type CoachDraft, type DraftExercise, type NewExercise, type SavedDraft } from './api.js'
 import type { CoachSheet } from './sheet.js'
+import { keepAwake, showWaiting } from './waiting.js'
 
 const DURATIONS = [20, 30, 45, 60]
 
@@ -73,13 +74,16 @@ export function showPlanForm(sheet: CoachSheet, kind: 'feel' | 'program'): void 
       return
     }
     plan.disabled = true
-    status.textContent = 'Your coach is planning it. This can take up to a minute.'
-    void draftWorkout({ request: text, scope: scope.value(), durationMinutes: minutes.value() })
+    const stop = showWaiting(status, 'Your coach is planning it. This can take a minute or two.')
+    void keepAwake(draftWorkout({ request: text, scope: scope.value(), durationMinutes: minutes.value() }))
       .then((draft) => {
-        status.textContent = ''
+        stop()
         showDraft(sheet, draft)
       })
-      .catch((error) => { status.textContent = readableApiError(error) })
+      .catch((error) => {
+        stop()
+        status.textContent = readableApiError(error)
+      })
       .finally(() => { plan.disabled = false })
   })
   sheet.show({ title: kind === 'feel' ? 'Plan around how I feel' : 'Write a program', body, footer: plan })
@@ -120,7 +124,7 @@ function newExerciseCard(exercise: NewExercise, onPicture: (url: string | null, 
     redo.disabled = true
     onPicture(null, true)
     note.textContent = 'Drawing its picture…'
-    void makeExercisePicture({ name: exercise.name, description: exercise.description, muscleGroup: exercise.muscleGroup, equipment: exercise.equipment, instructions: exercise.instructions })
+    void keepAwake(makeExercisePicture({ name: exercise.name, description: exercise.description, muscleGroup: exercise.muscleGroup, equipment: exercise.equipment, instructions: exercise.instructions }))
       .then((made) => {
         picture.replaceChildren(createExerciseImage(made.imageUrl, `${exercise.name} picture`, 'coach-new__image'))
         note.textContent = ''
@@ -189,7 +193,8 @@ function draftGroups(entries: DraftExercise[]): HTMLElement[] {
   return groups
 }
 
-export function showDraft(sheet: CoachSheet, draft: CoachDraft): void {
+// onSaved: the draft came from the chat, which it returns to once saved.
+export function showDraft(sheet: CoachSheet, draft: CoachDraft, options: { onSaved?: (saved: SavedDraft) => void } = {}): void {
   const body = document.createElement('div')
   body.className = 'coach-draft'
   body.append(line(draft.name, 'coach-draft__name'))
@@ -237,12 +242,18 @@ export function showDraft(sheet: CoachSheet, draft: CoachDraft): void {
     status.textContent = 'Saving…'
     void saveDraft(draft, pictures)
       .then((saved) => {
-        sheet.close()
         // A live workout opens as a full page load, like every other start.
         if (saved.scope === 'today' && saved.session) {
+          sheet.close()
           window.location.assign(`/sessions/${saved.session.id}`)
           return
         }
+        if (options.onSaved) {
+          sheet.back()
+          options.onSaved(saved)
+          return
+        }
+        sheet.close()
         window.history.pushState({}, '', '/library/programs')
         window.dispatchEvent(new PopStateEvent('popstate'))
       })

@@ -54,6 +54,13 @@ html[data-section="/today"] .app-frame:has(.now-training:not([hidden])) .coach-f
 
 .coach-status { margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); }
 .coach-status:empty { display: none; }
+.coach-status--waiting { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-surface-strong); }
+.coach-waiting__time { margin-left: auto; font-variant-numeric: tabular-nums; }
+.coach-dots { display: inline-flex; gap: 4px; }
+.coach-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--color-muted-strong); animation: coach-dot 1.2s infinite ease-in-out; }
+.coach-dots span:nth-child(2) { animation-delay: 0.15s; }
+.coach-dots span:nth-child(3) { animation-delay: 0.3s; }
+.coach-turn__saved { margin-top: 10px; }
 .coach-muted { margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); line-height: 1.45; }
 
 .coach-chat { display: grid; gap: 12px; }
@@ -102,5 +109,5 @@ html[data-section="/today"] .app-frame:has(.now-training:not([hidden])) .coach-f
 .coach-new__image { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .coach-turn--thinking span { animation: none; opacity: 0.6; }
+  .coach-turn--thinking span, .coach-dots span { animation: none; opacity: 0.6; }
 }

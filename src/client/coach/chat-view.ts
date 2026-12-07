@@ -5,6 +5,7 @@ import { deleteProgram } from '../workouts/api.js'
 import { askCoach, draftWorkout, weeklyReview, type CoachAction, type CoachAnswer, type ChatPlan, type CoachTurn } from './api.js'
 import { showDraft } from './plan-view.js'
 import type { CoachSheet } from './sheet.js'
+import { keepAwake, showWaiting } from './waiting.js'
 
 // The conversation lasts while the page is open, so closing and reopening the
 // sheet carries on where it stopped.
@@ -21,20 +22,44 @@ function actionButton(label: string, kind = 'primary'): HTMLButtonElement {
   return button
 }
 
-function draftButton(sheet: CoachSheet, plan: ChatPlan, status: HTMLElement, label = 'Draft it'): HTMLElement {
+// A draft from the chat is saved from its own screen, then comes back here.
+function draftButton(sheet: CoachSheet, plan: ChatPlan, onSaved: (name: string) => void, label = 'Draft it'): HTMLElement {
+  const box = document.createElement('div')
   const button = actionButton(label)
+  const status = document.createElement('p')
+  status.className = 'coach-status'
+  status.setAttribute('role', 'status')
   button.addEventListener('click', () => {
     button.disabled = true
-    status.textContent = 'Your coach is planning it. This can take up to a minute.'
-    void draftWorkout(plan)
+    const stop = showWaiting(status, 'Your coach is planning it. This can take a minute or two.')
+    const { request, scope, durationMinutes, programId } = plan
+    void keepAwake(draftWorkout({ request, scope, durationMinutes, ...(programId ? { programId } : {}) }))
       .then((draft) => {
-        status.textContent = ''
-        showDraft(sheet, draft)
+        stop()
+        showDraft(sheet, draft, { onSaved: (saved) => onSaved(saved.program.name) })
       })
-      .catch((error) => { status.textContent = readableApiError(error) })
+      .catch((error) => {
+        stop()
+        status.textContent = readableApiError(error)
+      })
       .finally(() => { button.disabled = false })
   })
-  return button
+  box.append(button, status)
+  return box
+}
+
+// What was saved last, so the chat scrolls back to it on return.
+let justSaved: object | null = null
+
+function savedNote(source: object, text: string): HTMLElement {
+  const p = document.createElement('p')
+  p.className = 'coach-muted coach-turn__saved'
+  p.textContent = text
+  if (justSaved === source) {
+    justSaved = null
+    requestAnimationFrame(() => p.scrollIntoView({ block: 'center' }))
+  }
+  return p
 }
 
 function names(programs: Array<{ name: string }>): string {
@@ -90,9 +115,26 @@ function deleteButton(action: Extract<CoachAction, { type: 'delete' }>, status: 
   return box
 }
 
-function actionElement(sheet: CoachSheet, action: CoachAction, status: HTMLElement): HTMLElement {
+function actionElement(sheet: CoachSheet, action: CoachAction, status: HTMLElement, redraw: () => void): HTMLElement {
   if (action.type === 'delete') return deleteButton(action, status)
-  return draftButton(sheet, { request: action.change, scope: 'replace', durationMinutes: 45, programId: action.program.id }, status, `Apply fix to ${action.program.name}`)
+  if (action.done) return savedNote(action, `Saved changes to ${action.program.name}.`)
+  const plan: ChatPlan = { request: action.change, scope: 'replace', durationMinutes: 45, programId: action.program.id }
+  return draftButton(sheet, plan, () => {
+    action.done = true
+    justSaved = action
+    redraw()
+    refreshPage()
+  }, `Apply fix to ${action.program.name}`)
+}
+
+function planElement(sheet: CoachSheet, plan: ChatPlan, redraw: () => void): HTMLElement {
+  if (plan.saved) return savedNote(plan, `Saved ${plan.saved} to your programs.`)
+  return draftButton(sheet, plan, (name) => {
+    plan.saved = name
+    justSaved = plan
+    redraw()
+    refreshPage()
+  })
 }
 
 function bubble(turn: CoachTurn): HTMLElement {
@@ -144,13 +186,17 @@ export function showChat(sheet: CoachSheet, options: { review?: boolean } = {}):
   send.append(iconElement(SendHorizontal))
   form.append(input, send)
 
-  const draw = (): void => {
+  // Redraws in place: a saved draft brings you back to where you were reading.
+  const redraw = (): void => {
     log.replaceChildren(...turns.map((turn) => {
       const item = bubble(turn)
-      if (turn.plan) item.append(draftButton(sheet, turn.plan, status))
-      for (const action of turn.actions ?? []) item.append(actionElement(sheet, action, status))
+      if (turn.plan) item.append(planElement(sheet, turn.plan, redraw))
+      for (const action of turn.actions ?? []) item.append(actionElement(sheet, action, status, redraw))
       return item
     }))
+  }
+  const draw = (): void => {
+    redraw()
     body.parentElement?.scrollTo({ top: body.parentElement.scrollHeight })
   }
 
@@ -160,7 +206,7 @@ export function showChat(sheet: CoachSheet, options: { review?: boolean } = {}):
     const dots = thinking()
     log.append(dots)
     try {
-      const answer = await request()
+      const answer = await keepAwake(request())
       turns.push({
         role: 'assistant',
         content: answer.reply,
