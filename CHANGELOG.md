@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Fixed: the monthly recap in Progress -> History cut off its volume on a phone ("12,284..."). It now shows it compactly (12.3K kg), with the full figure on hover.
+
 ## [v0.14.0] — 2026-12-07
 
 - `AI_REASONING_EFFORT` (`low`, `medium` or `high`) sets how long a reasoning model thinks before a coach answer: lower is faster with less depth. Empty keeps the provider's default. See docs/configuration.md.

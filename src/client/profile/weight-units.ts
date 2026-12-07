@@ -39,3 +39,11 @@ export function formatVolumeKg(volumeKg: number, unit: WeightUnit): string {
   const suffix = unit === 'lb' ? 'lb' : 'kg'
   return `${Math.round(value).toLocaleString()} ${suffix}`
 }
+
+// For tight tiles: 12,284 kg becomes 12.3K kg, as the weekly volume chart shows it.
+export function formatCompactVolumeKg(volumeKg: number, unit: WeightUnit): string {
+  const value = unit === 'lb' ? kgToLb(volumeKg) : volumeKg
+  const suffix = unit === 'lb' ? 'lb' : 'kg'
+  if (value < 1000) return `${Math.round(value)} ${suffix}`
+  return `${new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} ${suffix}`
+}
