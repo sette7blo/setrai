@@ -2,6 +2,7 @@ import type { Profile, WeightUnit } from '../profile/types.js'
 import type { BodyWeightEntry } from '../profile/body-weight/types.js'
 import { displayWeightFromKg, formatBodyWeightFromKg } from '../profile/weight-units.js'
 import { oldestFirst } from '../profile/body-weight/format.js'
+import { chartAxis } from './format.js'
 import {
   SHARE_INNER, SHARE_MARGIN, createShareSheet, drawShareCard, drawShareFooter, drawShareHeader, drawShareSectionTitle,
   drawShareStats, drawText, shareFont, shareSheetFile, type ShareSheet,
@@ -72,19 +73,19 @@ function drawChart(
   const minValue = Math.min(...domain)
   const maxValue = Math.max(...domain)
   const padding = Math.max((maxValue - minValue) * .12, unit === 'lb' ? 1 : .5)
-  const min = minValue - padding
-  const max = maxValue + padding
+  const axis = chartAxis(minValue - padding, maxValue + padding)
+  const { min, max } = axis
   const range = max - min || 1
   const points = values.map((value, index) => ({
     x: x + (index / Math.max(1, values.length - 1)) * width,
     y: y + (1 - (value - min) / range) * height,
   }))
 
-  for (let index = 0; index <= 4; index += 1) {
-    const lineY = y + (height * index / 4)
+  for (const value of axis.ticks) {
+    const lineY = y + (1 - (value - min) / range) * height
     context.fillStyle = palette.border
     context.fillRect(x, lineY - 1, width, 2)
-    if (includeWeights) drawText(sheet, (max - (range * index / 4)).toFixed(0), x - 16, lineY + 7, { font: shareFont(400, 20), color: palette.muted, align: 'right' })
+    if (includeWeights) drawText(sheet, axis.label(value), x - 16, lineY + 7, { font: shareFont(400, 20), color: palette.muted, align: 'right' })
   }
 
   // The one accent on this image: the goal line.

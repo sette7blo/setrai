@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Fixed: the body-weight chart, on screen and in the share image, could label its axis "81, 81, 80, 80". It now steps on round values (80.0, 80.5, 81.0) with only the decimals it needs.
 - Fixed: the monthly recap in Progress -> History cut off its volume on a phone ("12,284..."). It now shows it compactly (12.3K kg), with the full figure on hover.
 
 ## [v0.14.0] — 2026-12-07

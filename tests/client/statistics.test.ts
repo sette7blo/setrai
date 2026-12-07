@@ -79,3 +79,20 @@ test('summarizes the selected weekly-volume report deterministically', () => {
   assert.equal(volumeShareReport([]), null)
   assert.equal(volumeShareImageName(), 'setrai-weekly-volume.png')
 })
+
+test('a chart axis steps on round values with no repeated labels', async () => {
+  const { chartAxis } = await import('../../src/client/statistics/format.js')
+  const kg = chartAxis(79.9, 81.2)
+  assert.deepEqual(kg.ticks, [79.5, 80, 80.5, 81, 81.5])
+  assert.deepEqual(kg.ticks.map(kg.label), ['79.5', '80.0', '80.5', '81.0', '81.5'])
+  const lb = chartAxis(176, 183)
+  assert.deepEqual(lb.ticks.map(lb.label), ['176', '178', '180', '182', '184'])
+  const flat = chartAxis(80, 80)
+  assert.ok(flat.ticks.length >= 3)
+  assert.equal(new Set(flat.ticks.map(flat.label)).size, flat.ticks.length)
+  for (const [low, high] of [[60.2, 60.9], [95, 130], [150.4, 151.1]]) {
+    const axis = chartAxis(low, high)
+    assert.ok(axis.min <= low && axis.max >= high)
+    assert.equal(new Set(axis.ticks.map(axis.label)).size, axis.ticks.length)
+  }
+})
