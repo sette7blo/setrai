@@ -2,7 +2,7 @@ import { CalendarDays, Share2, X } from 'lucide'
 
 import { iconElement } from '../app/navigation.js'
 import type { WeightUnit } from '../profile/types.js'
-import { formatVolumeKg } from '../profile/weight-units.js'
+import { formatCompactVolumeKg, formatVolumeKg } from '../profile/weight-units.js'
 import { shareImage } from '../shared/image-share.js'
 import type { MonthlyRecap } from './monthly-recap-data.js'
 import { createMonthlyRecapImage } from './monthly-recap-image.js'
@@ -85,14 +85,17 @@ export function monthlyRecapCard(recap: MonthlyRecap, unit: WeightUnit): HTMLEle
 
   const metrics = document.createElement('div')
   metrics.className = 'monthly-recap-metrics'
+  // The volume tile is compact to fit a phone; its full figure is the tooltip.
   const values = [
-    [String(recap.workoutCount), 'Workouts'],
-    [String(recap.activeDays), 'Active days'],
-    [recap.totalVolume > 0 ? formatVolumeKg(recap.totalVolume, unit) : '—', 'Volume'],
+    [String(recap.workoutCount), 'Workouts', ''],
+    [String(recap.activeDays), 'Active days', ''],
+    [recap.totalVolume > 0 ? formatCompactVolumeKg(recap.totalVolume, unit) : '—', 'Volume', recap.totalVolume > 0 ? formatVolumeKg(recap.totalVolume, unit) : ''],
   ]
-  values.forEach(([value, label]) => {
+  values.forEach(([value, label, full]) => {
     const item = document.createElement('div')
-    item.append(Object.assign(document.createElement('strong'), { textContent: value }), Object.assign(document.createElement('span'), { textContent: label }))
+    const strong = Object.assign(document.createElement('strong'), { textContent: value })
+    if (full) strong.title = full
+    item.append(strong, Object.assign(document.createElement('span'), { textContent: label }))
     metrics.append(item)
   })
 

@@ -65,3 +65,11 @@ test('Body Weight POST and DELETE contracts', async () => {
     globalThis.fetch = originalFetch
   }
 })
+
+test('compact volume fits a tile in kg and lb', async () => {
+  const { formatCompactVolumeKg } = await import('../../src/client/profile/weight-units.js')
+  assert.equal(formatCompactVolumeKg(12284, 'kg'), '12.3K kg')
+  assert.equal(formatCompactVolumeKg(940, 'kg'), '940 kg')
+  assert.equal(formatCompactVolumeKg(1000, 'kg'), '1K kg')
+  assert.equal(formatCompactVolumeKg(12284, 'lb'), '27.1K lb')
+})
