@@ -14,7 +14,7 @@ import { createRecoveryService } from '../src/server/recovery/service.js'
 import { createStatisticsService } from '../src/server/statistics/service.js'
 import { createQuickWorkoutService } from '../src/server/quick-workout/service.js'
 import { createTrainingContext, programSummary, sessionSummary } from '../src/server/coach/context.js'
-import { createCoachService } from '../src/server/coach/service.js'
+import { chatActions, createCoachService } from '../src/server/coach/service.js'
 import { checkDraft, checkPictures } from '../src/server/coach/drafts.js'
 
 function setup(answers = []) {
@@ -236,4 +236,46 @@ test('saved programs reach the coach as plans', () => {
   assert.equal(programSummary({ name: 'Cardio', blocks: [{ type: 'emom' }, { type: 'emom' }], exercises: [] }).format, 'emom')
   const withMuscles = programSummary({ name: 'Pull', exercises: [{ exerciseId: 7, exerciseName: 'Row', sets: 3, reps: '10' }] }, (id) => (id === 7 ? 'back; also biceps' : ''))
   assert.deepEqual(withMuscles.exercises, ['Row (back; also biceps): 3 x 10'])
+})
+
+test('delete and fix buttons match saved programs by name and skip timed formats', () => {
+  const programs = [
+    { id: 1, name: 'Upper', blocks: [] },
+    { id: 2, name: 'Upper Body', blocks: [{ type: 'emom' }] },
+    { id: 3, name: 'Easy Upper', blocks: [] }
+  ]
+  const actions = chatActions({ actions: [
+    { type: 'delete', programs: ['upper', 'Upper Body', 'Nope'] },
+    { type: 'revise', program: 'Easy Upper', change: 'Add a dumbbell row' },
+    { type: 'revise', program: 'Upper Body', change: 'Drop the stretch' },
+    { type: 'revise', program: 'Upper', change: 'Add a press' },
+    { type: 'rename', program: 'Easy Upper' }
+  ] }, programs)
+  assert.deepEqual(actions, [
+    { type: 'delete', programs: [{ id: 1, name: 'Upper' }, { id: 2, name: 'Upper Body' }] },
+    { type: 'revise', program: { id: 3, name: 'Easy Upper' }, change: 'Add a dumbbell row' }
+  ])
+  assert.deepEqual(chatActions({ reply: 'hi' }, programs), [])
+})
+
+test('a fix is drafted from the current program and replaces it only on Save', async () => {
+  const answer = { exercises: [{ exerciseId: 0, sets: 3, reps: '30 s', restSeconds: 45 }], note: 'Longer holds.' }
+  const t = setup([answer])
+  try {
+    const plank = t.byName('Plank')
+    answer.exercises[0].exerciseId = plank.id
+    const program = t.programService.createProgram({ name: 'Core Day', description: 'Trunk work', tags: ['core'], exercises: [{ exerciseId: plank.id, sets: 2, reps: '20 s', restSeconds: 60 }] })
+    const { draft } = await t.coach.draft({ request: 'Hold longer', scope: 'replace', programId: program.id })
+    assert.equal(draft.scope, 'replace')
+    assert.equal(draft.name, 'Core Day')
+    assert.deepEqual(draft.before, ['Plank'])
+    assert.match(t.calls[0].messages[0].content, /"currentProgram":\{"name":"Core Day"/)
+    assert.equal(t.programService.getProgram(program.id).exercises[0].sets, 2)
+    const saved = t.coach.save({ draft, pictures: {} })
+    assert.equal(saved.scope, 'replace')
+    const after = t.programService.getProgram(program.id)
+    assert.equal(after.exercises[0].sets, 3)
+    assert.deepEqual(after.tags, ['core'])
+    assert.equal(after.description, 'Trunk work')
+  } finally { t.cleanup() }
 })

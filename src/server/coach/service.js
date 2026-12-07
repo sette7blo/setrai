@@ -2,7 +2,7 @@
 // stored on Save (instruction.md, Coach). Services are passed in; the coach
 // writes only through them.
 import { checkDraft, checkPictures } from './drafts.js'
-import { ASK_PROMPT, DRAFT_PROMPT, REVIEW_PROMPT } from './prompts.js'
+import { ASK_PROMPT, DRAFT_PROMPT, REVIEW_PROMPT, REVISE_PROMPT } from './prompts.js'
 
 const MAX_TURNS = 12
 const MAX_TURN = 2000
@@ -41,6 +41,44 @@ export function chatPlan(answer) {
   }
 }
 
+const MAX_DELETE = 8
+const MAX_REVISE = 4
+
+// A program the coach may revise: saved, not Quick Workout's, and without a
+// timed format whose steps would no longer match its exercises.
+function revisable(program) {
+  return Boolean(program && !program.isTemporary && !(program.blocks ?? []).length)
+}
+
+// Delete and Apply fix buttons the answer offers, matched to saved programs by
+// name. Anything that does not match a saved program is dropped.
+export function chatActions(answer, programs) {
+  if (!Array.isArray(answer?.actions)) return []
+  const byName = new Map(programs.map((program) => [String(program.name).trim().toLowerCase(), program]))
+  const find = (name) => (typeof name === 'string' ? byName.get(name.trim().toLowerCase()) : undefined)
+  const actions = []
+  const deleting = new Map()
+  const revising = new Map()
+  for (const action of answer.actions) {
+    if (action?.type === 'delete' && Array.isArray(action.programs)) {
+      for (const name of action.programs) {
+        const program = find(name)
+        if (program && deleting.size < MAX_DELETE) deleting.set(program.id, { id: program.id, name: program.name })
+      }
+    }
+    if (action?.type === 'revise') {
+      const program = find(action.program)
+      const change = typeof action.change === 'string' ? action.change.trim().slice(0, 600) : ''
+      if (revisable(program) && change && !revising.has(program.id) && revising.size < MAX_REVISE) {
+        revising.set(program.id, { type: 'revise', program: { id: program.id, name: program.name }, change })
+      }
+    }
+  }
+  if (deleting.size) actions.push({ type: 'delete', programs: [...deleting.values()] })
+  for (const [id, action] of revising) if (!deleting.has(id)) actions.push(action)
+  return actions
+}
+
 export function createCoachService({ aiService, context, exerciseService, programService, quickWorkoutService, sessionService }) {
   const data = (value) => ({ role: 'user', content: `Training data (JSON):\n${JSON.stringify(value)}` })
 
@@ -53,7 +91,8 @@ export function createCoachService({ aiService, context, exerciseService, progra
     if (focus?.kind === 'session' && Number.isInteger(focus.id)) facts.focusWorkout = context.sessionFocus(focus.id)
     const answer = await aiService.answerJson({ system: ASK_PROMPT, messages: [data(facts), ...turns] })
     const plan = chatPlan(answer)
-    return plan ? { reply: reply(answer), plan } : { reply: reply(answer) }
+    const actions = chatActions(answer, programService.listPrograms())
+    return { reply: reply(answer), ...(plan ? { plan } : {}), ...(actions.length ? { actions } : {}) }
   }
 
   async function review() {
@@ -62,9 +101,26 @@ export function createCoachService({ aiService, context, exerciseService, progra
     return { reply: reply(answer) }
   }
 
-  async function draft({ request, scope, durationMinutes } = {}) {
+  // The changed version of one saved program, shown before anything is stored.
+  async function revise(programId, change) {
+    const current = programService.getProgram(programId)
+    if (!revisable(current)) throw badRequest('This program cannot be changed by the coach; edit it in the program editor')
+    const profile = context.profile()
+    const facts = { profile, recovery: context.recovery(), currentProgram: context.program(programId), library: context.library() }
+    const answer = await aiService.answerJson({ system: REVISE_PROMPT, messages: [data(facts), { role: 'user', content: `Revise "${current.name}": ${change}` }] })
+    // A revision that leaves out the name or description keeps the current ones.
+    const revised = { ...answer, name: answer?.name || current.name, description: answer?.description || current.description }
+    const checked = checkDraft(revised, { library: exerciseService.listExercises(), owned: profile.equipment, scope: 'replace' })
+    return { draft: { ...checked, programId, before: current.exercises.map((entry) => entry.exerciseName), durationMinutes: 45 } }
+  }
+
+  async function draft({ request, scope, durationMinutes, programId } = {}) {
     const ask = typeof request === 'string' ? request.trim().slice(0, 1000) : ''
     if (!ask) throw badRequest('Say what you want the workout for')
+    if (scope === 'replace') {
+      if (!Number.isInteger(programId)) throw badRequest('Choose the program to change')
+      return revise(programId, ask)
+    }
     const minutes = DURATIONS.has(durationMinutes) ? durationMinutes : 45
     const profile = context.profile()
     const facts = { profile, recovery: context.recovery(), recentSessions: context.recentSessions(5), library: context.library() }
@@ -98,6 +154,16 @@ export function createCoachService({ aiService, context, exerciseService, progra
           }
         })
         return { scope: 'today', program: started.program, session: started.session, exercises: created }
+      }
+      if (plan.scope === 'replace') {
+        const id = input?.programId
+        if (!Number.isInteger(id) || !revisable(programService.getProgram(id))) throw badRequest('This program cannot be changed by the coach')
+        const program = programService.updateProgram(id, {
+          name: plan.name,
+          description: plan.description,
+          exercises: plan.exercises.map((entry) => ({ exerciseId: idOf(entry), sets: entry.sets, reps: entry.reps, restSeconds: entry.restSeconds, notes: entry.notes }))
+        })
+        return { scope: 'replace', program, exercises: created }
       }
       const program = programService.createProgram({
         name: plan.name,

@@ -20,8 +20,20 @@ export function makeExercisePicture(subject: PictureSubject, client: ApiClient =
 
 export interface ChatPlan {
   request: string
-  scope: 'today' | 'keep'
+  scope: 'today' | 'keep' | 'replace'
   durationMinutes: number
+  programId?: number
+}
+
+// Buttons an answer offers on saved programs; nothing happens until tapped.
+export type CoachAction =
+  | { type: 'delete', programs: Array<{ id: number, name: string }>, done?: boolean }
+  | { type: 'revise', program: { id: number, name: string }, change: string }
+
+export interface CoachAnswer {
+  reply: string
+  plan?: ChatPlan
+  actions?: CoachAction[]
 }
 
 export interface CoachTurn {
@@ -29,6 +41,7 @@ export interface CoachTurn {
   content: string
   // A workout the answer offers to draft.
   plan?: ChatPlan
+  actions?: CoachAction[]
 }
 
 // What the coach was opened from, so a question can be about it.
@@ -60,7 +73,10 @@ export interface NewExercise {
 }
 
 export interface CoachDraft {
-  scope: 'today' | 'keep'
+  scope: 'today' | 'keep' | 'replace'
+  // A fix to a saved program: which one, and its exercises before the change.
+  programId?: number
+  before?: string[]
   name: string
   description: string
   note: string
@@ -72,21 +88,21 @@ export interface CoachDraft {
 }
 
 export interface SavedDraft {
-  scope: 'today' | 'keep'
+  scope: 'today' | 'keep' | 'replace'
   program: { id: number, name: string }
   session?: { id: number }
 }
 
-export async function askCoach(messages: CoachTurn[], focus: CoachFocus, client: ApiClient = apiClient): Promise<{ reply: string, plan?: ChatPlan }> {
+export async function askCoach(messages: CoachTurn[], focus: CoachFocus, client: ApiClient = apiClient): Promise<CoachAnswer> {
   const turns = messages.map(({ role, content }) => ({ role, content }))
-  return client.request<{ reply: string, plan?: ChatPlan }>('/api/coach/ask', { method: 'POST', body: { messages: turns, focus } })
+  return client.request<CoachAnswer>('/api/coach/ask', { method: 'POST', body: { messages: turns, focus } })
 }
 
 export async function weeklyReview(client: ApiClient = apiClient): Promise<string> {
   return (await client.request<{ reply: string }>('/api/coach/review', { method: 'POST', body: {} })).reply
 }
 
-export async function draftWorkout(input: { request: string, scope: 'today' | 'keep', durationMinutes: number }, client: ApiClient = apiClient): Promise<CoachDraft> {
+export async function draftWorkout(input: { request: string, scope: 'today' | 'keep' | 'replace', durationMinutes: number, programId?: number }, client: ApiClient = apiClient): Promise<CoachDraft> {
   return (await client.request<{ draft: CoachDraft }>('/api/coach/draft', { method: 'POST', body: input })).draft
 }
 

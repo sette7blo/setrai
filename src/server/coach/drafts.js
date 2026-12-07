@@ -109,7 +109,7 @@ export function checkDraft(input, { library, owned, scope }) {
   for (const entry of exercises) if (entry.newIndex !== undefined) entry.newIndex = kept.indexOf(entry.newIndex)
 
   return {
-    scope: scope === 'today' ? 'today' : 'keep',
+    scope: scope === 'today' || scope === 'replace' ? scope : 'keep',
     name: text(input.name, 80) || 'Coach workout',
     description: text(input.description, 300),
     note: text(input.note, 500),

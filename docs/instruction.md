@@ -736,7 +736,14 @@ with four starting points:
   recovery, week, equipment and saved programs as context. Programs are
   plans and sessions are what was trained; the coach keeps them apart.
   Program exercises carry their muscles, so asked to evaluate programs the
-  coach reviews each against its purpose, with one concrete change each. Opened from an exercise or a
+  coach reviews each against its purpose, with one concrete change each.
+  An answer can also offer buttons on saved programs. **Delete** names the
+  programs and asks for a second tap; past workouts keep their history.
+  **Apply fix to <program>** drafts the changed program next to its current
+  exercises, and **Save changes** replaces it (its tags are kept). Programs
+  with a timed format (EMOM, circuits, intervals) are not fixed from the coach,
+  since their timed steps would no longer match; it says the fix to make in
+  the program editor instead. Opened from an exercise or a
   finished workout, that one is included and the questions start from it. The
   conversation lasts while the page is open. The coach cannot save anything
   from the conversation and never says it did: when the user asks for a

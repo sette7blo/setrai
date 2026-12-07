@@ -143,6 +143,7 @@ export function showDraft(sheet: CoachSheet, draft: CoachDraft): void {
   body.className = 'coach-draft'
   body.append(line(draft.name, 'coach-draft__name'))
   if (draft.note) body.append(line(draft.note, 'coach-muted'))
+  if (draft.scope === 'replace' && draft.before?.length) body.append(line(`Now: ${draft.before.join(', ')}`, 'coach-muted coach-draft__before'))
   if (draft.safety) body.append(line(draft.safety, 'coach-safety'))
   const list = document.createElement('ol')
   list.className = 'coach-draft__list'
@@ -171,7 +172,7 @@ export function showDraft(sheet: CoachSheet, draft: CoachDraft): void {
   const pictures: Record<number, string> = {}
   const busy = new Set<number>()
   const status = line('', 'coach-status')
-  const save = footerButton(draft.scope === 'today' ? 'Save and start' : 'Save program')
+  const save = footerButton(draft.scope === 'today' ? 'Save and start' : draft.scope === 'replace' ? 'Save changes' : 'Save program')
   const refresh = (): void => {
     save.disabled = busy.size > 0
     status.textContent = busy.size ? 'Waiting for pictures…' : ''
@@ -205,6 +206,7 @@ export function showDraft(sheet: CoachSheet, draft: CoachDraft): void {
         save.disabled = false
       })
   })
-  sheet.show({ title: draft.scope === 'today' ? "Today's workout" : 'New program', body, footer: save })
+  const title = draft.scope === 'today' ? "Today's workout" : draft.scope === 'replace' ? 'Changed program' : 'New program'
+  sheet.show({ title, body, footer: save })
   refresh()
 }

@@ -18,7 +18,11 @@ When the user asks for a workout or a program, or says yes to one you offered, a
  "scope": "today" for a workout to do now, "keep" for a program to keep in the library,
  "durationMinutes": 20, 30, 45 or 60}
 With a plan, keep "reply" to one or two sentences on what the workout will be, ending with: Tap Draft it to see it and save it. Do not list exercises in that reply: the draft picks them from the library.
-Answer with one JSON object: {"reply": "your answer"} or {"reply": "...", "plan": {...}}.`
+The user can also act on saved programs from your answer, again only by tapping:
+- To suggest deleting programs, add {"type": "delete", "programs": ["exact program name", ...]} to "actions".
+- To suggest a fix to one program, add {"type": "revise", "program": "exact program name", "change": "the change to make, specific: what to add, drop or swap, and why"} to "actions", one per program. Programs with a "format" (EMOM, circuits, intervals) cannot be revised here: say the fix and that it is made in the program editor.
+Only add actions the user asked for or agreed to (asking what to delete, or to fix or improve programs, counts). Use program names exactly as in "programs". In "reply", say what each button does ("Tap Delete to remove them", "Tap Apply fix to see the changed program"); never say it is done.
+Answer with one JSON object: {"reply": "your answer"}, adding "plan" and "actions": [...] only when they apply.`
 
 export const REVIEW_PROMPT = `${COMMON}
 Give a short weekly review: where training stands this week compared with the last few (sessions, volume, streak), what recovery says today, and one or two things that stand out in recent sessions. Then offer two or three concrete next steps the user could ask you for.
@@ -43,3 +47,6 @@ Answer with one JSON object:
  "leftOut": ["Name: reason"],
  "exercises": [{"exerciseId": 12, "sets": 3, "reps": "8-12", "restSeconds": 90, "notes": "optional cue"}, {"newExercise": 0, "sets": 3, "reps": "12-15", "restSeconds": 60}],
  "newExercises": [{...}]}`
+
+export const REVISE_PROMPT = `${DRAFT_PROMPT}
+This time you revise one saved program, given as "currentProgram": apply the requested change and keep what already works, with the same length unless the change says otherwise. Keep its name unless the change makes it wrong. In "note", say in one or two sentences what changed.`
