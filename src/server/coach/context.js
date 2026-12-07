@@ -135,13 +135,23 @@ export function createTrainingContext({ profileService, recoveryService, session
   }
 
   function programs() {
-    // "back; also biceps, forearms": the primary muscle, then the secondary ones.
+    const musclesOf = muscleLookup()
+    return programService.listPrograms().slice(0, PROGRAM_LIMIT).map((program) => programSummary(program, musclesOf))
+  }
+
+  // "back; also biceps, forearms": the primary muscle, then the secondary ones.
+  function muscleLookup() {
     const muscles = new Map(exerciseService.listExercises().map((exercise) => {
       const secondary = (exercise.muscles ?? []).filter((item) => item !== exercise.muscle_group)
       return [exercise.id, `${exercise.muscle_group}${secondary.length ? `; also ${secondary.join(', ')}` : ''}`]
     }))
-    return programService.listPrograms().slice(0, PROGRAM_LIMIT).map((program) => programSummary(program, (id) => muscles.get(id) ?? ''))
+    return (id) => muscles.get(id) ?? ''
   }
 
-  return { profile, recovery, recentSessions, week, programs, library, exerciseFocus, sessionFocus }
+  function program(id) {
+    const found = programService.getProgram(id)
+    return found ? programSummary(found, muscleLookup()) : null
+  }
+
+  return { profile, recovery, recentSessions, week, programs, program, library, exerciseFocus, sessionFocus }
 }

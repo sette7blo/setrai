@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Coach: an answer can offer Delete for programs it suggests removing (with a second tap to confirm; past workouts keep their history) and Apply fix for a program, which shows the changed program next to the current one and replaces it on Save changes. Programs with a timed format such as EMOM are fixed in the program editor instead.
 - Asked to evaluate your programs, the coach now reviews each one against what it is for (balance, push and pull, exercise choice, volume, rest) with one change to make, instead of checking that the fields are filled in. Program exercises now reach the coach with the muscles they work. A reasoning model is recommended for the coach: answers take longer (about 30 seconds, a minute for a draft) but are much better.
 - Fixed: the coach could not see your saved programs and judged them from your recent sessions instead. Questions and the weekly review now include your programs, and each program is judged against its own purpose.
 - Fixed: asking the coach for a workout in Ask a question got a list of exercises and a claim that it had been created, but nothing was saved. The answer now has a Draft it button that opens the draft to review and save, and the coach no longer says it saved anything.

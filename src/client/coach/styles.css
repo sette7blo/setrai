@@ -65,6 +65,9 @@ html[data-section="/today"] .app-frame:has(.now-training:not([hidden])) .coach-f
 .coach-turn--assistant { justify-self: start; background: var(--color-surface-strong); border-bottom-left-radius: 6px; }
 .coach-turn--thinking { display: inline-flex; gap: 5px; }
 .coach-turn__action { margin-top: 10px; }
+.coach-turn__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.coach-turn__confirm p { flex-basis: 100%; margin: 10px 0 0; }
+.coach-turn__confirm .coach-turn__action + .coach-turn__action { margin-left: 0; }
 .coach-turn--thinking span { width: 7px; height: 7px; border-radius: 50%; background: var(--color-muted); animation: coach-dot 1.2s infinite ease-in-out; }
 .coach-turn--thinking span:nth-child(2) { animation-delay: 0.15s; }
 .coach-turn--thinking span:nth-child(3) { animation-delay: 0.3s; }
