@@ -53,4 +53,4 @@ Answer with one JSON object:
  "newExercises": [{...}]}`
 
 export const REVISE_PROMPT = `${DRAFT_PROMPT}
-This time you revise one saved program, given as "currentProgram": apply the requested change and keep what already works, with the same length unless the change says otherwise. Its "structure" lists its EMOM sections and supersets: keep that format with the fields above unless the change is about the format itself. Keep its name unless the change makes it wrong. In "note", say in one or two sentences what changed.`
+This time you revise one saved program, given as "currentProgram": apply the requested change and keep what already works. Keep its length ("minutes", the time it takes now) unless the change asks for a different one; its name and description never do (a description saying "3 circuits" does not mean 3 rounds when the program runs longer). For an EMOM, set the rounds so the time stays the same. Its "structure" lists its EMOM sections and supersets: keep that format with the fields above unless the change is about the format itself. Keep its name unless the change makes it wrong. In "note", say in one or two sentences what changed.`

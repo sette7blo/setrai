@@ -1,7 +1,7 @@
 // What the coach may tell the model about the user's training, gathered from
 // the owning services (instruction.md 20). Each part is small and only sent
 // when a task needs it.
-import { structureLines } from './formats.js'
+import { programSeconds, structureLines } from './formats.js'
 
 const RECENT_LIMIT = 8
 
@@ -53,6 +53,7 @@ export function programSummary(program, musclesOf = () => '') {
     ...(program.difficulty ? { difficulty: program.difficulty } : {}),
     ...(program.tags?.length ? { tags: program.tags } : {}),
     ...(structure.length ? { structure } : {}),
+    minutes: Math.round(programSeconds(program) / 60),
     exercises: (program.exercises ?? []).map(dose)
   }
 }

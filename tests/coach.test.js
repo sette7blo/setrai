@@ -231,7 +231,9 @@ test('saved programs reach the coach as plans', () => {
   })
   assert.deepEqual(summary, {
     name: 'Easy Upper', description: 'Upper body, light', difficulty: 'beginner', tags: ['Upper'],
-    exercises: ['Dumbbell Floor Press: 3 x 8-12, rest 60 s', 'Plank: 3']
+    exercises: ['Dumbbell Floor Press: 3 x 8-12, rest 60 s', 'Plank: 3'],
+    // 3 x 45 s + 2 x 60 s rest, then 3 x 45 s: 6.5 min
+    minutes: 7
   })
   const cardio = programSummary({ name: 'Cardio', exercises: [], blocks: [
     { type: 'emom', rounds: 5, intervals: [{ durationSec: 60, steps: [{ exerciseSlug: 'burpees', exerciseName: 'Burpees', targetReps: '8' }] }, { durationSec: 60, steps: [{ exerciseSlug: 'jj', exerciseName: 'Jumping Jack', targetDurationSec: 40 }] }] },
@@ -335,5 +337,33 @@ test('today\'s workout drops formats, and a plain fix clears old blocks', async 
     const draft = { scope: 'replace', programId: program.id, name: 'Timed', exercises: [{ exerciseId: plank.id, sets: 3, reps: '30 s', restSeconds: 60 }], newExercises: [] }
     t.coach.save({ draft, pictures: {} })
     assert.deepEqual(t.programService.getProgram(program.id).blocks, [])
+  } finally { t.cleanup() }
+})
+
+test('a fix that changes the length unasked is drafted once more at the program\'s length', async () => {
+  const short = { exercises: [{ exerciseId: 0, sets: 3, reps: '5', restSeconds: 60, section: 1 }, { exerciseId: 0, sets: 3, reps: '8', restSeconds: 60, section: 1 }] }
+  const kept = { exercises: [{ exerciseId: 0, sets: 15, reps: '5', restSeconds: 60, section: 1 }, { exerciseId: 0, sets: 15, reps: '8', restSeconds: 60, section: 1 }] }
+  const t = setup([short, kept, short])
+  try {
+    const [burpees, situp] = ['Burpees', 'Sit-Up'].map((name) => t.byName(name))
+    for (const answer of [short, kept]) answer.exercises.forEach((entry, index) => { entry.exerciseId = [burpees, situp][index].id })
+    const program = t.programService.createProgram({
+      name: 'Cardio Carnage', description: 'This program consist of 3 circuits',
+      exercises: [{ exerciseId: burpees.id, sets: 10, reps: '5', restSeconds: 60 }, { exerciseId: situp.id, sets: 20, reps: '8', restSeconds: 60 }],
+      blocks: [
+        { type: 'emom', rounds: 10, intervals: [{ durationSec: 60, steps: [{ exerciseSlug: burpees.slug, targetReps: '5' }] }] },
+        { type: 'emom', rounds: 20, intervals: [{ durationSec: 60, steps: [{ exerciseSlug: situp.slug, targetReps: '8' }] }] }
+      ]
+    })
+    const { draft } = await t.coach.draft({ request: 'Make it one rotating circuit', scope: 'replace', programId: program.id })
+    assert.equal(t.calls.length, 2)
+    assert.match(t.calls[0].messages[0].content, /"minutes":30/)
+    assert.match(t.calls[1].messages.at(-1).content, /about 6 minutes; "Cardio Carnage" takes about 30 minutes now/)
+    assert.deepEqual([draft.beforeMinutes, draft.minutes, draft.exercises[0].sets], [30, 30, 15])
+    // a change that asks for a new length is not second-guessed
+    t.calls.length = 0
+    const shorter = await t.coach.draft({ request: 'Make it a quick 6 minute finisher', scope: 'replace', programId: program.id })
+    assert.equal(t.calls.length, 1)
+    assert.equal(shorter.draft.minutes, 6)
   } finally { t.cleanup() }
 })

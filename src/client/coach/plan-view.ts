@@ -195,6 +195,12 @@ export function showDraft(sheet: CoachSheet, draft: CoachDraft): void {
   body.append(line(draft.name, 'coach-draft__name'))
   if (draft.note) body.append(line(draft.note, 'coach-muted'))
   if (draft.scope === 'replace' && draft.before?.length) body.append(line(`Now: ${draft.before.join(', ')}`, 'coach-muted coach-draft__before'))
+  if (draft.scope === 'replace' && draft.minutes !== undefined && draft.beforeMinutes !== undefined) {
+    const length = draft.minutes === draft.beforeMinutes
+      ? `About ${draft.minutes} min, as now.`
+      : `About ${draft.minutes} min, now about ${draft.beforeMinutes} min.`
+    body.append(line(length, 'coach-draft__length'))
+  }
   if (draft.safety) body.append(line(draft.safety, 'coach-safety'))
   body.append(...draftGroups(draft.exercises), line('Weights come from your progression when you train.', 'coach-muted'))
   if (draft.leftOut.length) {
