@@ -1,7 +1,96 @@
 # Setrai
 
-Self-hosted training, workout sessions, statistics, and muscle recovery. Data stays
-in your SQLite database; AI is optional.
+A self-hosted strength training app. Plan workouts, train with a live session
+that sets your next targets, track progress and muscle recovery, and ask an
+optional AI coach about all of it. No account, no cloud: your training lives in
+one SQLite database on your own server.
+
+![Setrai on desktop: weekly volume, personal records and muscle distribution](docs/screenshots/desktop.webp)
+
+<sub>Screenshots use demo data.</sub>
+
+## Features
+
+### Today: train what is ready
+
+Readiness comes from the muscles you trained and how long ago. Today suggests a
+workout for the time you have, built from your equipment and the muscles that
+have recovered; swap or drop any exercise, or start one of your programs.
+
+<p>
+  <img src="docs/screenshots/today.webp" width="260" alt="Today: readiness and a suggested workout">
+  <img src="docs/screenshots/recovery.webp" width="260" alt="Recovery map by muscle">
+</p>
+
+### Live workouts that set your next targets
+
+A full-screen session with the exercise picture, one set at a time, rest timer
+and elapsed clock. Each exercise starts from a target worked out from your last
+two sessions (double progression with a load step per exercise), and an optional
+Easy / Good / Hard rating holds the load when a set was a grind. Straight sets,
+supersets and EMOM blocks are all supported, and the screen stays on while you
+train.
+
+<p>
+  <img src="docs/screenshots/live.webp" width="260" alt="Live workout with the load target from last time">
+  <img src="docs/screenshots/exercise-progress.webp" width="260" alt="Exercise progress: estimated 1RM, records and recent sets">
+</p>
+
+### Progress you can read
+
+Weekly volume, personal records by estimated 1RM, muscle distribution, a
+history calendar with a shareable monthly recap, every exercise's trend, and a
+body-weight log with a goal.
+
+<p>
+  <img src="docs/screenshots/progress.webp" width="260" alt="Weekly volume and muscle distribution">
+  <img src="docs/screenshots/history.webp" width="260" alt="Workout history calendar and monthly recap">
+</p>
+
+### Exercise library and programs
+
+56 built-in exercises with pictures, instructions and the muscles they work, plus
+your own. Build programs with straight sets, supersets or EMOM sections, filter
+by goal, focus, format, level or your equipment, and star the exercises you use most.
+
+<p>
+  <img src="docs/screenshots/library.webp" width="260" alt="Exercise library with pictures">
+  <img src="docs/screenshots/programs.webp" width="260" alt="Program library">
+</p>
+
+### Optional AI coach
+
+Bring any OpenAI-compatible provider, hosted or a local Ollama. The coach reads
+your training, recovery and equipment, and only changes what you confirm:
+
+- **Ask a question** about stalls, swaps, technique or your numbers. Asked to
+  evaluate your programs, it reviews each one against what it is for and offers
+  **Apply fix**, showing the changed program next to the current one before
+  anything is saved.
+- **Plan around how I feel**: tired, sore, or a body part to protect.
+- **Write a program**, adding new exercises with pictures if your library lacks them.
+- **Weekly review** of where your training stands.
+- **Make picture** draws any exercise in the library's style (with an image model).
+
+<p>
+  <img src="docs/screenshots/coach-chat.webp" width="260" alt="Coach reviewing programs with Apply fix buttons">
+  <img src="docs/screenshots/coach-draft.webp" width="260" alt="Coach planning a workout around sore legs">
+</p>
+
+A reasoning model gives much better coaching. Setup and tuning
+(`AI_TEXT_MODEL`, `AI_REASONING_EFFORT`, `AI_TIMEOUT_SECONDS`) are in the
+[configuration guide](docs/configuration.md#7-ai-configuration).
+
+### Also
+
+- Mobile first, installable as an app on a phone's home screen; works on desktop too.
+- Kilograms or pounds, your equipment, training goal and time zone.
+- Full backup and restore from Settings, including exercise pictures.
+- API keys for other apps, such as the [Omarchy desktop plugin](https://github.com/sette7blo/setrai-omarchy).
+
+---
+
+## Install, develop, publish
 
 **Three tracks (do not mix them):**
 
@@ -71,6 +160,9 @@ AI_ENABLED=false
 # AI_API_KEY=
 # AI_TEXT_MODEL=
 # AI_IMAGE_MODEL=
+# Reasoning time for the coach: low, medium or high (empty = provider default)
+# AI_REASONING_EFFORT=medium
+# AI_TIMEOUT_SECONDS=300
 
 # Built-in auth is not implemented yet. Keep this off the public internet
 # or put it behind a trusted VPN / authenticated reverse proxy.
