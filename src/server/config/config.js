@@ -27,6 +27,12 @@ function parseSeconds(value) {
   return Number.isInteger(seconds) && seconds > 0 ? seconds : null
 }
 
+const EFFORTS = new Set(['low', 'medium', 'high'])
+function parseEffort(value) {
+  const effort = String(value ?? '').trim().toLowerCase()
+  return EFFORTS.has(effort) ? effort : null
+}
+
 export function loadConfig() {
   const dataDir = process.env.SETRAI_DATA_DIR || './data'
 
@@ -49,7 +55,8 @@ export function loadConfig() {
       apiKey: process.env.AI_API_KEY || '',
       textModel: (process.env.AI_TEXT_MODEL || '').trim(),
       imageModel: (process.env.AI_IMAGE_MODEL || '').trim(),
-      timeoutSeconds: parseSeconds(process.env.AI_TIMEOUT_SECONDS)
+      timeoutSeconds: parseSeconds(process.env.AI_TIMEOUT_SECONDS),
+      reasoningEffort: parseEffort(process.env.AI_REASONING_EFFORT)
     }
   }
 }

@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- `AI_REASONING_EFFORT` (`low`, `medium` or `high`) sets how long a reasoning model thinks before a coach answer: lower is faster with less depth. Empty keeps the provider's default. See docs/configuration.md.
 - Fixed: a program drafted to keep, or a fix to a saved program, was built around how recovered you were that day, so a fix on a low-readiness day could turn a push day into a pull day. Programs are now built, and evaluated, for their purpose and only a workout for today follows today's recovery; how you say you feel in the request still counts. Program drafts and fixes are also much faster with a reasoning model.
 - Fixed: a coach draft from a reasoning model could fail after two minutes with "The AI service did not answer in time". The coach now waits up to five minutes for the AI provider, and `AI_TIMEOUT_SECONDS` in `.env` changes that (for example for a slow local model).
 - Coach: the screen stays on while the coach is answering or drafting, and a draft being planned shows moving dots and the time it has taken so far, next to the button you tapped. Saving a fix or a program drafted from the chat now brings you back to the chat, which notes what was saved, instead of closing the coach.

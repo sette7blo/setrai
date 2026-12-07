@@ -29,12 +29,17 @@ test('config reads the OpenAI-compatible AI settings', () => {
   try {
     Object.assign(process.env, { AI_ENABLED: 'true', AI_BASE_URL: ' https://ai.test/v1 ', AI_API_KEY: 'k', AI_TEXT_MODEL: 't', AI_IMAGE_MODEL: 'i' })
     delete process.env.AI_TIMEOUT_SECONDS
-    assert.deepEqual(loadConfig().ai, { enabled: true, baseUrl: 'https://ai.test/v1', apiKey: 'k', textModel: 't', imageModel: 'i', timeoutSeconds: null })
+    delete process.env.AI_REASONING_EFFORT
+    assert.deepEqual(loadConfig().ai, { enabled: true, baseUrl: 'https://ai.test/v1', apiKey: 'k', textModel: 't', imageModel: 'i', timeoutSeconds: null, reasoningEffort: null })
     process.env.AI_TIMEOUT_SECONDS = ' 600 '
     assert.equal(loadConfig().ai.timeoutSeconds, 600)
     for (const bad of ['', '0', '-5', '1.5', 'soon']) {
       process.env.AI_TIMEOUT_SECONDS = bad
       assert.equal(loadConfig().ai.timeoutSeconds, null)
+    }
+    for (const [value, effort] of [[' Low ', 'low'], ['medium', 'medium'], ['high', 'high'], ['max', null], ['', null]]) {
+      process.env.AI_REASONING_EFFORT = value
+      assert.equal(loadConfig().ai.reasoningEffort, effort)
     }
   } finally {
     process.env = saved

@@ -22,7 +22,7 @@ export function createAiService(config, { fetch } = {}) {
   // One JSON object answered to a system prompt and the conversation.
   async function answerJson({ system, messages }) {
     needText()
-    return client.chatJson({ model: config.textModel, messages: [{ role: 'system', content: system }, ...messages] })
+    return client.chatJson({ model: config.textModel, messages: [{ role: 'system', content: system }, ...messages], reasoningEffort: config.reasoningEffort ?? null })
   }
 
   // A picture as bytes, from a prompt alone or following a reference picture.
