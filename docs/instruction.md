@@ -734,7 +734,9 @@ with four starting points:
 
 - **Ask a question**: a conversation with the user's recent sessions,
   recovery, week, equipment and saved programs as context. Programs are
-  plans and sessions are what was trained; the coach keeps them apart. Opened from an exercise or a
+  plans and sessions are what was trained; the coach keeps them apart.
+  Program exercises carry their muscles, so asked to evaluate programs the
+  coach reviews each against its purpose, with one concrete change each. Opened from an exercise or a
   finished workout, that one is included and the questions start from it. The
   conversation lasts while the page is open. The coach cannot save anything
   from the conversation and never says it did: when the user asks for a

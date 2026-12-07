@@ -73,7 +73,7 @@ export function showPlanForm(sheet: CoachSheet, kind: 'feel' | 'program'): void 
       return
     }
     plan.disabled = true
-    status.textContent = 'Your coach is planning it. This takes a few seconds.'
+    status.textContent = 'Your coach is planning it. This can take up to a minute.'
     void draftWorkout({ request: text, scope: scope.value(), durationMinutes: minutes.value() })
       .then((draft) => {
         status.textContent = ''
