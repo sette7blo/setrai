@@ -23,12 +23,14 @@ export interface ChatPlan {
   scope: 'today' | 'keep' | 'replace'
   durationMinutes: number
   programId?: number
+  // Set once the draft was saved, by its name; the chat shows it instead of the button.
+  saved?: string
 }
 
 // Buttons an answer offers on saved programs; nothing happens until tapped.
 export type CoachAction =
   | { type: 'delete', programs: Array<{ id: number, name: string }>, done?: boolean }
-  | { type: 'revise', program: { id: number, name: string }, change: string }
+  | { type: 'revise', program: { id: number, name: string }, change: string, done?: boolean }
 
 export interface CoachAnswer {
   reply: string

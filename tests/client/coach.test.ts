@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { focusFromPath, nextTucked, TOP_ZONE } from '../../src/client/coach/fab-scroll.js'
+import { createPendingWakeLock, elapsedLabel } from '../../src/client/coach/waiting.js'
 
 test('scrolling down past the top tucks the coach button, up brings it back', () => {
   assert.equal(nextTucked(false, 300, 340), true)
@@ -15,4 +16,50 @@ test('the coach knows the exercise or workout it was opened from', () => {
   assert.deepEqual(focusFromPath('/sessions/7'), { kind: 'session', id: 7 })
   assert.equal(focusFromPath('/exercises/12/edit'), null)
   assert.equal(focusFromPath('/today'), null)
+})
+
+test('the coach wait shows minutes and seconds', () => {
+  assert.equal(elapsedLabel(0), '0:00')
+  assert.equal(elapsedLabel(9_999), '0:09')
+  assert.equal(elapsedLabel(75_000), '1:15')
+  assert.equal(elapsedLabel(-5), '0:00')
+})
+
+class FakeLock {
+  enables = 0
+  suspends = 0
+  disables = 0
+  async enable(): Promise<void> { this.enables++ }
+  suspend(): void { this.suspends++ }
+  disable(): void { this.disables++ }
+}
+
+test('the screen stays on while any coach request is pending', async () => {
+  const locks: FakeLock[] = []
+  const listeners = new Map<string, () => void>()
+  const events = {
+    addEventListener: (type: string, listener: () => void) => { listeners.set(type, listener) },
+    removeEventListener: (type: string) => { listeners.delete(type) }
+  } as unknown as Pick<Document, 'addEventListener' | 'removeEventListener'>
+  const awake = createPendingWakeLock(() => { const lock = new FakeLock(); locks.push(lock); return lock }, events)
+
+  let finishFirst!: () => void
+  let failSecond!: (error: Error) => void
+  const first = awake.hold(new Promise<void>((resolve) => { finishFirst = resolve }))
+  const second = awake.hold(new Promise<void>((_, reject) => { failSecond = reject }))
+  assert.equal(locks.length, 1)
+  assert.equal(locks[0].enables, 1)
+  assert.ok(listeners.has('visibilitychange'))
+
+  finishFirst()
+  await first
+  assert.equal(locks[0].disables, 0)
+  failSecond(new Error('timeout'))
+  await assert.rejects(second, /timeout/)
+  assert.equal(locks[0].disables, 1)
+  assert.equal(listeners.size, 0)
+
+  await awake.hold(Promise.resolve())
+  assert.equal(locks.length, 2)
+  assert.equal(locks[1].disables, 1)
 })
