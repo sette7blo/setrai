@@ -78,6 +78,19 @@ test('a question opened from an exercise includes that exercise', async () => {
   } finally { t.cleanup() }
 })
 
+test('a question opened on a program card includes that program, and an unknown one adds nothing', async () => {
+  const t = setup([{ reply: 'ok' }, { reply: 'ok' }])
+  try {
+    const program = t.programService.createProgram({ name: 'Core Day', description: 'Trunk work', tags: ['core'], exercises: [{ exerciseId: t.byName('Plank').id, sets: 2, reps: '20 s', restSeconds: 60 }] })
+    await t.coach.ask({ messages: [{ role: 'user', content: 'What would you change in this one?' }], focus: { kind: 'program', id: program.id } })
+    const facts = JSON.parse(t.calls[0].messages[0].content.split('\n').slice(1).join('\n'))
+    assert.equal(facts.focusProgram.name, program.name)
+    assert.deepEqual(facts.focusProgram, facts.programs.find((entry) => entry.name === program.name))
+    await t.coach.ask({ messages: [{ role: 'user', content: 'And this?' }], focus: { kind: 'program', id: 999999 } })
+    assert.doesNotMatch(t.calls[1].messages[0].content, /focusProgram/)
+  } finally { t.cleanup() }
+})
+
 test('a question needs a last user turn and an answer with a reply', async () => {
   const t = setup([{ nothing: true }])
   try {

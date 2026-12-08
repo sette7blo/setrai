@@ -47,7 +47,7 @@ export interface CoachTurn {
 }
 
 // What the coach was opened from, so a question can be about it.
-export type CoachFocus = { kind: 'exercise', id: number } | { kind: 'session', id: number } | null
+export type CoachFocus = { kind: 'exercise' | 'session' | 'program', id: number } | null
 
 export interface DraftExercise {
   exerciseId?: number

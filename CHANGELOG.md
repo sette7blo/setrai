@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- The coach now knows which program you are looking at: opened in the program library with a program card expanded, it includes that program, so "what would you change in this one?" works. With several expanded, it takes the one opened last.
+
 ## [v0.14.2] — 2026-12-08
 
 - Removed `SETRAI_AUTH_ENABLED` and `SETRAI_AUTH_PASSWORD` from the example settings: they never did anything. An existing `.env` that still sets them works as before; the lines can be deleted. Setrai has no login, so keep it on a trusted network or behind an authenticating proxy.

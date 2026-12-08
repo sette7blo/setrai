@@ -1,20 +1,13 @@
 import { MessageCircle } from 'lucide'
 import { iconElement } from '../app/navigation.js'
-import { focusFromPath, nextTucked } from './fab-scroll.js'
+import { nextTucked } from './fab-scroll.js'
+import { pageFocus } from './page-focus.js'
 import { openCoach } from './sheet.js'
 
 export interface CoachButton {
   element: HTMLButtonElement
   // Called on every route change, with the workout in progress if any.
   update(path: string, activeSessionPath: string | null): void
-}
-
-function focusLabel(path: string): string {
-  const focus = focusFromPath(path)
-  if (!focus) return ''
-  if (focus.kind === 'session') return 'this workout'
-  const heading = document.querySelector('.route-container h1')?.textContent?.trim()
-  return heading || 'this exercise'
 }
 
 // The floating Coach button. Hidden during a live workout; on phones it slides
@@ -26,7 +19,10 @@ export function createCoachButton(): CoachButton {
   button.setAttribute('aria-label', 'Ask coach')
   button.append(iconElement(MessageCircle))
   let path = window.location.pathname
-  button.addEventListener('click', () => openCoach(focusFromPath(path), focusLabel(path)))
+  button.addEventListener('click', () => {
+    const { focus, label } = pageFocus(path)
+    openCoach(focus, label)
+  })
 
   const phone = window.matchMedia('(max-width: 719px)')
   // Clamped, so the bounce past either end on iOS does not count as a move.
