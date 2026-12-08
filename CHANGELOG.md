@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- The coach no longer says "Questions start from Exercise not found" on a missing exercise, or claims a missing workout: it takes an exercise or workout as its subject only when the page shows it.
+
 - The coach now knows which program you are looking at: opened in the program library with a program card expanded, it includes that program, so "what would you change in this one?" works. With several expanded, it takes the one opened last.
 
 ## [v0.14.2] — 2026-12-08

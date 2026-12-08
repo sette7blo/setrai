@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { focusFromPath, nextTucked, TOP_ZONE } from '../../src/client/coach/fab-scroll.js'
-import { latestProgram } from '../../src/client/coach/page-focus.js'
+import { chooseFocus, latestProgram } from '../../src/client/coach/page-focus.js'
 import { createPendingWakeLock, elapsedLabel } from '../../src/client/coach/waiting.js'
 
 test('scrolling down past the top tucks the coach button, up brings it back', () => {
@@ -26,6 +26,18 @@ test('on the program library the coach takes the program card opened last', () =
   assert.deepEqual(latestProgram([legs, push]), legs)
   assert.equal(latestProgram([]), null)
   assert.equal(latestProgram([{ id: Number.NaN, name: 'Broken', openedAt: 900 }]), null)
+})
+
+test('an exercise or workout is the focus only when the page shows it', () => {
+  const empty = { exercise: null, sessionSummary: false, programs: [] }
+  const none = { focus: null, label: '' }
+  assert.deepEqual(chooseFocus('/exercises/12', { ...empty, exercise: { id: 12, name: 'Air Bike' } }), { focus: { kind: 'exercise', id: 12 }, label: 'Air Bike' })
+  assert.deepEqual(chooseFocus('/exercises/12', empty), none, 'not found, an error or still loading')
+  assert.deepEqual(chooseFocus('/exercises/12', { ...empty, exercise: { id: 9, name: 'Plank' } }), none, 'the page still shows the last exercise')
+  assert.deepEqual(chooseFocus('/sessions/7', { ...empty, sessionSummary: true }), { focus: { kind: 'session', id: 7 }, label: 'this workout' })
+  assert.deepEqual(chooseFocus('/sessions/7', empty), none)
+  assert.deepEqual(chooseFocus('/library/programs', { ...empty, programs: [{ id: 3, name: 'Push', openedAt: 1 }] }), { focus: { kind: 'program', id: 3 }, label: 'Push' })
+  assert.deepEqual(chooseFocus('/today', empty), none)
 })
 
 test('the coach wait shows minutes and seconds', () => {
