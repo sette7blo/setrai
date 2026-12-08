@@ -58,8 +58,7 @@ SetrAI
 SeTrai
 ```
 
-Setrai should be presented as a modern self-hosted training application rather
-than as a cryptocurrency application or protocol-specific tool.
+Setrai should be presented as a modern self-hosted training application.
 
 The UI should prioritize:
 
@@ -145,10 +144,8 @@ A disabled integration must not prevent normal Setrai operation.
 Setrai targets self-hosted users.
 
 Advanced integrations should therefore primarily be configured through `.env`
-rather than requiring consumer-style setup flows inside the application.
-
-Example:
-
+rather than requiring consumer-style setup flows inside the application, for
+example `AI_ENABLED=true` with a provider URL and model.
 
 Changes to deployment configuration may require restarting Setrai.
 
@@ -156,12 +153,8 @@ Changes to deployment configuration may require restarting Setrai.
 
 ## 3.5 Server-side secrets
 
-Secrets stay on the server.
-
-Examples:
-
-
-The browser never receives them.
+Secrets stay on the server: the AI provider key (`AI_API_KEY`) and the hashes
+of API keys. The browser never receives them.
 
 ---
 
@@ -296,10 +289,10 @@ with labeled muscle, equipment, and difficulty options. Longer lists are searcha
 The sheet uses the standard white surfaces, muted borders, and black selected
 states, with Reset and a live result-count button. Removable chips keep selected
 values visible after closing; resetting facets preserves search and favorites. Exercise
-details follow the Workstr card layout: image, title and classification
-badges, Sets/Reps/Rest tiles, target muscles and front/back map, equipment,
-then a collapsed Instructions disclosure and favorite action. Primary and
-secondary muscles use distinct highlights. Library cards show the primary
+details show the image, the title with favorite and edit actions, one quiet
+classification line, the description, a collapsed Instructions disclosure,
+the exercise's progress once it has history, and the front/back muscle map with
+muscle chips. Primary and secondary muscles use distinct highlights. Library cards show the primary
 muscle and difficulty, with equipment reserved for details.
 
 ---
@@ -341,8 +334,8 @@ When `aiImage` is available, the exercise editor offers **Make picture**:
    for a new one until Create.
 
 A picture that is never used is removed by the daily sweep of unused images.
-The style guide and the four reference pictures are the same as the
-setrai-omarchy plugin's create-exercise skill, so both make the same look.
+The style guide and the four reference pictures live with the coach in
+`src/server/coach/pictures.js` and `src/server/coach/references/`.
 
 ---
 
@@ -401,7 +394,7 @@ duration, level, and goal/focus summaries. Filters use the same themed
 sheet, searchable long lists, and removable chips as Exercises. Expanded cards show exercise
 prescriptions and structured block previews. Search keeps keyboard focus.
 Workout card estimates use 45 seconds per strength set plus rest between sets,
-added to scheduled EMOM duration, matching Workstr-web. An exercise also used in
+added to scheduled EMOM duration. An exercise also used in
 a straight block retains its strength estimate when its slug appears in EMOM.
 Blank exercise names fall back to exercise metadata or a readable slug. Workout
 muscle labels group biceps, triceps, and forearms as Arms; maps retain anatomical
@@ -438,11 +431,11 @@ During a live session, Setrai should support:
 
 The live workout interface must prioritize fast interaction.
 
-Live sessions use the Workstr layout: a full-screen exercise header and elapsed
-clock, connected exercise rail, centered 4:3 exercise media, prescription tiles, one set
-worksheet, technique accordion, and fixed bottom training actions. The live UI
-uses the compact Workstr proportions with warm off-white surfaces, restrained
-sage progress accents, and a dark primary action on a light footer.
+Live sessions use a full-screen exercise header and elapsed clock, a connected
+exercise rail, centered 4:3 exercise media, prescription tiles, one set
+worksheet, a technique accordion, and fixed bottom training actions. They use
+the same design system as the rest of the app (section 4): chalk background,
+white surfaces, and the ember accent for the action that continues training.
 Live exercise images fit fully without cropping or distortion. Media scales down
 on short viewports while preserving its ratio; the worksheet remains scrollable
 and the bottom training action stays visible.
@@ -492,7 +485,7 @@ position and active elapsed time are separate, so seeking does not add training
 time and pausing stops the active clock. Session plans, extra sets, rest deadlines
 and EMOM clocks survive reloads. Plans are captured when a session starts.
 Rest and EMOM phase countdowns cue the final five seconds and the transition
-with the countdown number and ring turning red during the final five seconds,
+with the countdown number and ring turning to the ember accent during the final five seconds,
 against the same deadline as the displayed clock. Pausing, seeking, skipping,
 changing a deadline, or leaving the foreground cancels obsolete sound cues;
 returning retries audio activation without replaying missed beeps. Pointer, touch,
@@ -500,7 +493,7 @@ and keyboard training interactions also retry audio activation. Sound remains op
 Audio is created and primed synchronously during click, touchend, or keyboard
 activation, with a silent looping source keeping it active between cues. After
 backgrounding, the next training gesture rebuilds the context. Short 880 Hz cues
-and a longer 1175 Hz final cue use the same audible envelope as Workstr.
+and a longer 1175 Hz final cue share one audible envelope.
 
 While a live session is open and visible, Setrai requests a screen wake lock and
 falls back to the iOS-compatible media technique when the native API is unavailable
@@ -528,7 +521,7 @@ The timer should:
 - display remaining rest clearly;
 - allow adjustment or dismissal;
 - remain usable on mobile;
-- provide a warm light rest overlay with a clear sage countdown ring, next
+- provide a full-screen rest overlay with a near-black countdown ring, the next
   exercise and set, −15/+15 seconds, and Skip rest; keyboard focus remains in
   the overlay and Escape skips rest;
 - reconcile elapsed wall time after backgrounding, without clearing input drafts;
@@ -622,7 +615,7 @@ Quick Workout is the suggested workout on Today. It is built automatically when
 Today opens and rebuilt when the 20/30/45/60-minute choice changes, with a
 preview before starting. The `/quick-workout` URL redirects to Today.
 Generation uses the local exercise library and saved
-equipment. Like Workstr, primary muscle groups must be at least 80% recovered;
+equipment. Primary muscle groups must be at least 80% recovered;
 groups without recent logged training are fresh and eligible. Granular aliases
 are grouped into the recovery map regions, using the lowest readiness in a group.
 There is no fallback to tired muscles: a small pool produces a shorter workout,
@@ -694,8 +687,9 @@ The local profile may include:
 
 The app header uses a neutral Settings link without a placeholder name or avatar.
 An empty local profile must not display a fabricated identity.
-The current local-only Settings page exposes Training and Equipment and hides
-the Profile identity section. Any future identity integration must explicitly
+The Settings page has Training (goal, progression suggestions), Equipment,
+Appearance (System, Light or Dark), Backup and API keys, and hides the Profile
+identity section. Any future identity integration must explicitly
 restore its visibility contract.
 The Training settings accordion presents every goal as a directly selectable
 description with its intent and exact Quick Workout starting prescription.
@@ -774,6 +768,10 @@ unless a workout is already in progress; keep becomes a saved program tagged
 `coach`. Sets, reps and rest come from the draft; weights are left to
 progression.
 
+Only a workout for today is shaped by today's recovery. A program to keep, a
+fix to a saved program and an evaluation of programs never are: a program is
+repeated for weeks, so it is judged on its purpose, not on one day's readiness.
+
 The coach explains Setrai's own numbers and never replaces them. It does not
 diagnose; for sharp or lasting pain it says to see a doctor or physiotherapist.
 Logged weights are sent in the user's unit. Everything from the database is
@@ -789,6 +787,8 @@ Setrai talks to any OpenAI-compatible provider, hosted or self-hosted (Ollama
 serves the same API at `/v1`), with the settings in `docs/configuration.md`
 section 7: `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL` and, for exercise
 pictures, `AI_IMAGE_MODEL`. They match Platai's, so one provider can serve both.
+`AI_REASONING_EFFORT` sets how long a reasoning model thinks, and
+`AI_TIMEOUT_SECONDS` (default 300) how long one call may take.
 
 Only `src/server/ai/` calls the provider. It holds no prompts and reads no
 data; the features that use it decide what to send and check what comes back.
@@ -833,8 +833,9 @@ state.
 
 # 36. Capability combinations
 
-Core training works with both optional integrations disabled. AI can be enabled
-wallet functionality. Neither changes the local exercise and workout library.
+Core training works with AI disabled. AI text (`ai`) and AI pictures (`aiImage`)
+are enabled together or text alone. Neither changes how the local exercise and
+workout library work without them.
 
 ---
 
@@ -865,13 +866,8 @@ The response must never contain secret configuration.
 
 Setrai uses `.env` for deployment-level configuration.
 
-`.env.example` should document supported settings.
-
-Important groups should include:
-
-
-Optional integrations should be OFF by default unless explicitly decided
-otherwise.
+`.env.example` documents the supported settings: server (host, port, data
+directory, database path) and AI. Optional integrations are off by default.
 
 ---
 
@@ -955,29 +951,19 @@ should prioritize mobile ergonomics.
 
 # 43. Visual design
 
-Setrai uses a premium warm light interface with off-white canvas, white surfaces,
-near-black text, and restrained semantic accents. Live training may use dark
-header and action surfaces for emphasis.
+The design system is the one in section 4, with a light and a dark theme, both
+defined in `src/client/app/styles/tokens.css`. It should feel modern, clean,
+focused and premium.
 
-The exact design system may evolve, but it should feel:
-
-- modern;
-- clean;
-- technical;
-- premium;
-- focused;
-- appropriate for an AI-native fitness application.
-
-Use a consistent compact scale across the application. Phone page titles use
-30 px text; headers, navigation icons, cards, and tiles should follow the compact
+Use a consistent compact scale across the application. Page titles use
+`--font-page-title` (30 px on phones, up to 38 px on desktop); headers, navigation icons, cards, and tiles should follow the compact
 Exercise library proportions. Touch controls remain at least 44 px tall and form
 input text remains 16 px to avoid automatic zoom on iOS. Shared spacing and title
 size tokens keep feature pages consistent; tablet and desktop layouts adapt
 without oversized hero typography.
 
 Use 1 px neutral borders for cards and controls, with stronger 2 px focus outlines.
-Page titles share a 30 px phone / 36 px desktop maximum scale and consistent
-header spacing. Use sentence case controls, restrained font weights, and whitespace
+Use sentence case controls, restrained font weights, and whitespace
 to establish hierarchy; avoid decorative grids and heavy nested box outlines.
 
 Avoid excessive decorative complexity.
@@ -988,25 +974,16 @@ Content hierarchy is more important than visual novelty.
 
 # 44. Setrai color identity
 
-Setrai should have its own product identity rather than inheriting protocol-specific
-branding.
-
-
-Protocol colors may appear inside their respective integrations.
-
-The main Setrai palette should remain protocol-neutral.
+Setrai has its own identity: chalk, paper and iron neutrals with one ember accent
+sampled from the exercise artwork. No other brand's colours are used.
 
 ---
 
 # 45. Exercise image identity
 
-Exercise imagery may retain a distinctive neon training style.
-
-The image system does not need to use the same accent color as the application
-chrome.
-
-Strong orange or neon exercise artwork can coexist with a separate Setrai UI
-palette.
+Exercise pictures keep their own style (section 6.1): grayscale ink athletes
+with orange accents. The interface accent is sampled from that orange, so the
+pictures and the chrome belong together.
 
 ---
 
@@ -1021,13 +998,6 @@ There is no external catalog, content publication, or public identity dependency
 # 47. Failure isolation
 
 An optional integration should not bring down unrelated Setrai functions.
-
-
-```text
-wallet functions fail gracefully
-training continues
-```
-
 If the AI provider is unavailable:
 
 ```text
@@ -1047,9 +1017,8 @@ docs/security.md
 
 At the product level:
 
-- secrets remain server-side;
-- private keys are never sent to the browser;
-- explicit confirmation is required before spending funds;
+- secrets remain server-side and never reach the browser;
+- AI output is checked on the server and saved only when the user taps Save;
 - optional integrations must not weaken core-data integrity.
 
 ---
@@ -1090,11 +1059,7 @@ New features should serve at least one of these product goals:
 - improve training planning;
 - improve recovery understanding;
 - improve self-hosted ownership;
-- improve AI-assisted training;
-- improve optional private payments.
-
-Protocol experimentation that does not improve the fitness product should not
-drive the core application.
+- improve AI-assisted training.
 
 ---
 
@@ -1120,7 +1085,7 @@ Additional features can be introduced after this base is stable.
 
 Setrai is not intended to be:
 
-- a general-purpose cryptocurrency wallet;
+- a payment or cryptocurrency wallet;
 - a social network;
 - a cloud SaaS account system;
 - dependent on Setrai-operated infrastructure.
@@ -1153,8 +1118,6 @@ Setrai should be understandable as:
 A self-hosted training system
         +
 an optional AI coach
-        +
-an optional private payment wallet
 ```
 
 The core training system always comes first.
