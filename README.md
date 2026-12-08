@@ -164,9 +164,8 @@ AI_ENABLED=false
 # AI_REASONING_EFFORT=medium
 # AI_TIMEOUT_SECONDS=300
 
-# Built-in auth is not implemented yet. Keep this off the public internet
+# Setrai has no login. Keep this off the public internet
 # or put it behind a trusted VPN / authenticated reverse proxy.
-SETRAI_AUTH_ENABLED=false
 ```
 
 Then:

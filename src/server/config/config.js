@@ -44,10 +44,6 @@ export function loadConfig() {
       dbPath: process.env.SETRAI_DB_PATH || `${dataDir}/setrai.db`
     },
 
-    auth: {
-      enabled: parseBoolean(process.env.SETRAI_AUTH_ENABLED, false)
-    },
-
     // Any OpenAI-compatible provider: a hosted one or a local Ollama.
     ai: {
       enabled: parseBoolean(process.env.AI_ENABLED, false),

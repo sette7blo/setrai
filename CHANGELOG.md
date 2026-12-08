@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Removed `SETRAI_AUTH_ENABLED` and `SETRAI_AUTH_PASSWORD` from the example settings: they never did anything. An existing `.env` that still sets them works as before; the lines can be deleted. Setrai has no login, so keep it on a trusted network or behind an authenticating proxy.
+
 ## [v0.14.1] — 2026-12-07
 
 - Fixed: on a phone, the coach's waiting box put its timer on a line of its own; the dots, message and timer now share one row.
