@@ -5,11 +5,14 @@ modular, and easy to understand without loading unrelated parts of the repositor
 
 ## Before making changes
 
-1. Read the relevant section of `docs/instruction.md`.
-2. Read the matching ownership entry in `docs/modules.md`.
-3. Read only the owning feature and its documented dependencies.
-4. Follow the boundaries defined in `docs/architecture.md`.
-5. Follow the security rules in `docs/security.md` when working with secrets,
+`ROADMAP.md` says what comes next; the work itself is a GitHub issue.
+
+1. Read the issue. Its "Out of scope" section is binding.
+2. Read the relevant section of `docs/instruction.md`.
+3. Read the matching ownership entry in `docs/modules.md`.
+4. Read only the owning feature and its documented dependencies.
+5. Follow the boundaries defined in `docs/architecture.md`.
+6. Follow the security rules in `docs/security.md` when working with secrets,
    authentication, or external services.
 
 Do not scan unrelated feature directories unless the requested change genuinely
