@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import { focusFromPath, nextTucked, TOP_ZONE } from '../../src/client/coach/fab-scroll.js'
 import { chooseFocus, latestProgram } from '../../src/client/coach/page-focus.js'
+import { starterQuestions, subline } from '../../src/client/coach/persona.js'
 import { createPendingWakeLock, elapsedLabel } from '../../src/client/coach/waiting.js'
 
 test('scrolling down past the top tucks the coach button, up brings it back', () => {
@@ -38,6 +39,22 @@ test('an exercise or workout is the focus only when the page shows it', () => {
   assert.deepEqual(chooseFocus('/sessions/7', empty), none)
   assert.deepEqual(chooseFocus('/library/programs', { ...empty, programs: [{ id: 3, name: 'Push', openedAt: 1 }] }), { focus: { kind: 'program', id: 3 }, label: 'Push' })
   assert.deepEqual(chooseFocus('/today', empty), none)
+})
+
+test('the empty chat offers three questions that fit where the coach was opened', () => {
+  const general = starterQuestions(null, '')
+  assert.equal(general.length, 3)
+  assert.ok(general.includes('How was my week?'))
+  assert.ok(starterQuestions({ kind: 'exercise', id: 1 }, 'Air Bike').every((question) => question.includes('Air Bike')))
+  assert.ok(starterQuestions({ kind: 'program', id: 3 }, 'Push').every((question) => question.includes('Push')))
+  assert.deepEqual(starterQuestions({ kind: 'session', id: 7 }, 'this workout'), ['How did this workout go?', 'What should I change next time?', 'Was this too much or too little?'])
+  assert.deepEqual(starterQuestions({ kind: 'exercise', id: 1 }, ''), general, 'no name, no named questions')
+})
+
+test('under the greeting the coach says what it is looking at', () => {
+  assert.equal(subline(null, ''), 'I read your training, recovery and equipment.')
+  assert.equal(subline({ kind: 'exercise', id: 1 }, 'Air Bike'), "You're on Air Bike.")
+  assert.equal(subline({ kind: 'session', id: 7 }, 'this workout'), "You're on this workout.")
 })
 
 test('the coach wait shows minutes and seconds', () => {

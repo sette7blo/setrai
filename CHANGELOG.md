@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- The coach has a face: an ember dumbbell on its ink button, a greeting, ember choice tiles and an avatar beside its answers. An empty chat offers three starter questions that fit the page you are on, New chat starts over, and while it works it says it is reading your training.
+
 ## [v0.15.0] — 2026-12-08
 
 - The coach no longer says "Questions start from Exercise not found" on a missing exercise, or claims a missing workout: it takes an exercise or workout as its subject only when the page shows it.

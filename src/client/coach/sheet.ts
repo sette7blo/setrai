@@ -3,6 +3,7 @@ import type { IconNode } from 'lucide'
 import { iconElement } from '../app/navigation.js'
 import type { CoachFocus } from './api.js'
 import { showChat } from './chat-view.js'
+import { coachAvatar, GREETING, subline } from './persona.js'
 import { showPlanForm } from './plan-view.js'
 
 // One screen of the coach sheet.
@@ -94,12 +95,18 @@ export function openCoach(focus: CoachFocus, focusLabel: string): void {
   }
   back.addEventListener('click', () => sheet.back())
 
+  const hero = document.createElement('div')
+  hero.className = 'coach-hero'
+  const greeting = document.createElement('p')
+  greeting.className = 'coach-hero__greeting'
+  greeting.textContent = GREETING
   const intro = document.createElement('p')
   intro.className = 'coach-intro'
-  intro.textContent = focusLabel ? `Questions start from ${focusLabel}.` : 'Your coach reads your training, recovery and equipment.'
+  intro.textContent = subline(focus, focusLabel)
+  hero.append(coachAvatar('large'), greeting, intro)
   const start = document.createElement('div')
   start.className = 'coach-start'
-  start.append(intro,
+  start.append(hero,
     choice(MessageCircle, 'Ask a question', focusLabel ? `About ${focusLabel}, or anything else` : 'Stalls, swaps, technique, your numbers', () => showChat(sheet)),
     choice(HeartPulse, 'Plan around how I feel', 'Tired, sore, or a body part to protect', () => showPlanForm(sheet, 'feel')),
     choice(CalendarPlus, 'Write a program', 'A workout to keep in your library', () => showPlanForm(sheet, 'program')),
