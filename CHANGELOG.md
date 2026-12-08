@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.14.2] — 2026-12-08
+
 - Removed `SETRAI_AUTH_ENABLED` and `SETRAI_AUTH_PASSWORD` from the example settings: they never did anything. An existing `.env` that still sets them works as before; the lines can be deleted. Setrai has no login, so keep it on a trusted network or behind an authenticating proxy.
 
 ## [v0.14.1] — 2026-12-07
