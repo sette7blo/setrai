@@ -11,9 +11,10 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  color: var(--color-surface);
-  background: var(--color-text);
-  box-shadow: 0 6px 18px rgba(20, 18, 16, 0.28);
+  color: var(--color-on-accent);
+  background: var(--color-accent-fill);
+  /* A ring of page colour keeps it apart from an ember button underneath. */
+  box-shadow: 0 0 0 4px var(--color-bg), 0 8px 20px color-mix(in srgb, var(--color-accent-fill) 35%, transparent);
   cursor: pointer;
   transition: transform var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out);
 }
@@ -45,10 +46,17 @@ html[data-section="/today"] .app-frame:has(.now-training:not([hidden])) .coach-f
 .coach-sheet__footer > * { flex: 1; }
 
 .coach-start { display: grid; gap: 10px; }
-.coach-intro { margin: 0 0 6px; color: var(--color-muted-strong); }
+/* The coach as a character: an ember whistle, beside each answer and above the greeting. */
+.coach-avatar { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--color-on-accent); background: var(--color-accent-fill); }
+.coach-avatar svg { width: 18px; height: 18px; }
+.coach-avatar--large { width: 64px; height: 64px; }
+.coach-avatar--large svg { width: 32px; height: 32px; }
+.coach-hero { display: grid; justify-items: center; gap: 4px; margin: 6px 0 12px; text-align: center; }
+.coach-hero__greeting { margin: 10px 0 0; font-size: var(--text-section); font-weight: var(--weight-bold); font-stretch: var(--font-display-stretch); line-height: 1.15; }
+.coach-intro { margin: 0; color: var(--color-muted-strong); }
 .coach-choice { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); color: inherit; background: var(--color-surface); font: inherit; text-align: left; cursor: pointer; }
-.coach-choice:hover, .coach-choice:focus-visible { border-color: var(--color-text); }
-.coach-choice__icon { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--color-surface-strong); }
+.coach-choice:hover, .coach-choice:focus-visible { border-color: var(--color-accent); }
+.coach-choice__icon { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: var(--color-accent); background: var(--color-accent-soft); }
 .coach-choice__text { display: grid; gap: 2px; min-width: 0; }
 .coach-choice__text span { color: var(--color-muted); font-size: var(--text-meta); }
 
@@ -71,14 +79,21 @@ html[data-section="/today"] .app-frame:has(.now-training:not([hidden])) .coach-f
 .coach-turn p + p { margin-top: 6px; }
 .coach-turn--user { justify-self: end; color: var(--color-surface); background: var(--color-text); border-bottom-right-radius: 6px; }
 .coach-turn--assistant { justify-self: start; background: var(--color-surface-strong); border-bottom-left-radius: 6px; }
-.coach-turn--thinking { display: inline-flex; gap: 5px; }
+.coach-row { display: flex; align-items: flex-end; gap: 8px; justify-self: start; max-width: 94%; }
+.coach-row > .coach-turn { min-width: 0; max-width: 100%; }
+.coach-turn--thinking { display: inline-flex; align-items: center; gap: 10px; color: var(--color-muted-strong); font-size: var(--text-meta); }
+.coach-starters { display: grid; justify-items: start; gap: 8px; }
+.coach-starters .coach-muted { margin-bottom: 2px; }
+.coach-starter { padding: 10px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); color: var(--color-text); background: var(--color-surface); font: inherit; text-align: left; cursor: pointer; }
+.coach-starter:hover, .coach-starter:focus-visible { border-color: var(--color-accent); }
+.coach-chat__footer { display: grid; gap: 6px; width: 100%; }
+.coach-chat__meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--color-muted); font-size: var(--text-caption); }
+.coach-chat__new { flex: none; padding: 4px 0; border: 0; color: var(--color-muted-strong); background: none; font: inherit; font-weight: var(--weight-medium); cursor: pointer; }
+.coach-chat__new[hidden] { display: none; }
 .coach-turn__action { margin-top: 10px; }
 .coach-turn__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .coach-turn__confirm p { flex-basis: 100%; margin: 10px 0 0; }
 .coach-turn__confirm .coach-turn__action + .coach-turn__action { margin-left: 0; }
-.coach-turn--thinking span { width: 7px; height: 7px; border-radius: 50%; background: var(--color-muted); animation: coach-dot 1.2s infinite ease-in-out; }
-.coach-turn--thinking span:nth-child(2) { animation-delay: 0.15s; }
-.coach-turn--thinking span:nth-child(3) { animation-delay: 0.3s; }
 @keyframes coach-dot { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
 .coach-chat__form { display: flex; align-items: flex-end; gap: 8px; width: 100%; }
 .coach-chat__form textarea { flex: 1; min-height: 44px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-text); background: var(--color-surface-strong); font: inherit; resize: none; }
@@ -110,5 +125,5 @@ html[data-section="/today"] .app-frame:has(.now-training:not([hidden])) .coach-f
 .coach-new__image { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .coach-turn--thinking span, .coach-dots span { animation: none; opacity: 0.6; }
+  .coach-dots span { animation: none; opacity: 0.6; }
 }

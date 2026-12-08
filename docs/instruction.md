@@ -723,8 +723,12 @@ Potential AI functions include:
 With `ai` available, a floating Coach button shows on every page, bottom right
 above the navigation (and above the Resume bar when a workout is in progress).
 It is hidden in the live workout. On phones it slides away while scrolling
-down a page or typing in a field, and returns on scrolling up. It opens a sheet
-with four starting points:
+down a page or typing in a field, and returns on scrolling up. The coach has
+one face: an ember whistle avatar, on the button (ember, with a ring of page
+colour so it stands apart from an ember button under it), above the greeting
+"What are we training today?" with a line saying what it is looking at, and
+beside every answer. The button opens a sheet with four starting points,
+their icons on ember tiles:
 
 - **Ask a question**: a conversation with the user's recent sessions,
   recovery, week, equipment and saved programs as context. Programs are
@@ -744,7 +748,12 @@ with four starting points:
   as plain sets. A fix keeps the program's length unless the change asks for
   another: the coach is given the current length (the program cards'
   estimate), a draft more than a quarter off is drafted once more, and the
-  draft shows both lengths ("About 30 min, now about 35 min"). Opened from an exercise, a
+  draft shows both lengths ("About 30 min, now about 35 min"). An empty
+  conversation offers three starter questions that fit where the coach was
+  opened (in general, an exercise, a finished workout, a program); one tap
+  asks it. Under the input, a line says what the coach sees, and New chat
+  clears the conversation. While it works, the avatar shows "Reading your
+  training…". Opened from an exercise, a
   finished workout, or the program library with a program card expanded (the
   one expanded last), that one is included and the questions start from it. The
   conversation lasts while the page is open. The coach cannot save anything

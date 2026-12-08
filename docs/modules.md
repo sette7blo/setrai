@@ -243,6 +243,7 @@ this section requires it.
   else the program card expanded last, which program
   cards mark with `data-coach-program`, `data-coach-name` and
   `data-opened-at`),
+  `persona.ts` (the avatar, greeting and starter questions; text pure),
   `sheet.ts`, `chat-view.ts`, `plan-view.ts` (planning and draft review),
   `waiting.ts` (keep-awake and the waiting timer), `picture-maker.ts` (used by
   the exercise editor when `aiImage` is on), `api.ts`, `styles.css`.
