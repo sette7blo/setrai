@@ -785,7 +785,7 @@ and again on Save.
 
 Setrai talks to any OpenAI-compatible provider, hosted or self-hosted (Ollama
 serves the same API at `/v1`), with the settings in `docs/configuration.md`
-section 7: `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL` and, for exercise
+section 2: `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL` and, for exercise
 pictures, `AI_IMAGE_MODEL`. They match Platai's, so one provider can serve both.
 `AI_REASONING_EFFORT` sets how long a reasoning model thinks, and
 `AI_TIMEOUT_SECONDS` (default 300) how long one call may take.
