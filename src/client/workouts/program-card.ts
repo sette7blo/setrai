@@ -18,6 +18,9 @@ export interface ProgramCardActions {
 export function createProgramCard(program: Program, actions: ProgramCardActions): HTMLElement {
   const card = document.createElement('details')
   card.className = 'workout-card'
+  // Read by the coach (coach/page-focus.ts): the open card is what "this program" means.
+  card.dataset.coachProgram = String(program.id)
+  card.dataset.coachName = program.name
   const summary = document.createElement('summary')
   summary.className = 'workout-card-header'
   summary.setAttribute('aria-label', `Expand ${program.name}`)
@@ -67,6 +70,11 @@ export function createProgramCard(program: Program, actions: ProgramCardActions)
 
   body.append(bar, error)
   card.append(summary, body)
-  card.addEventListener('toggle', () => { summary.setAttribute('aria-label', `${card.open ? 'Collapse' : 'Expand'} ${program.name}`) })
+  card.addEventListener('toggle', () => {
+    summary.setAttribute('aria-label', `${card.open ? 'Collapse' : 'Expand'} ${program.name}`)
+    // Kept when the library redraws an open card, so the order of opening survives.
+    if (!card.open) delete card.dataset.openedAt
+    else if (!card.dataset.openedAt) card.dataset.openedAt = String(Date.now())
+  })
   return card
 }

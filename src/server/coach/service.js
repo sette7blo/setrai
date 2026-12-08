@@ -86,13 +86,17 @@ export function chatActions(answer, programs) {
 export function createCoachService({ aiService, context, exerciseService, programService, quickWorkoutService, sessionService }) {
   const data = (value) => ({ role: 'user', content: `Training data (JSON):\n${JSON.stringify(value)}` })
 
-  // A question, with the training context it needs; focus is the exercise or
-  // finished workout the coach was opened from.
+  // A question, with the training context it needs; focus is the exercise,
+  // finished workout or expanded program card the coach was opened from.
   async function ask({ messages, focus } = {}) {
     const turns = conversation(messages)
     const facts = { profile: context.profile(), recovery: context.recovery(), recentSessions: context.recentSessions(), week: context.week(), programs: context.programs() }
     if (focus?.kind === 'exercise' && Number.isInteger(focus.id)) facts.focusExercise = context.exerciseFocus(focus.id)
     if (focus?.kind === 'session' && Number.isInteger(focus.id)) facts.focusWorkout = context.sessionFocus(focus.id)
+    if (focus?.kind === 'program' && Number.isInteger(focus.id)) {
+      const program = context.program(focus.id)
+      if (program) facts.focusProgram = program
+    }
     const answer = await aiService.answerJson({ system: ASK_PROMPT, messages: [data(facts), ...turns] })
     const plan = chatPlan(answer)
     const actions = chatActions(answer, programService.listPrograms())

@@ -67,11 +67,13 @@ export async function renderProgramLibrary(page: HTMLElement, onLoaded: () => vo
     const matches = programs.filter(program => matchesProgram(program, filters, profile.equipment))
     syncUrl()
     chips.replaceChildren(programFilterChips(filters, renderResults))
-    const open = new Set(Array.from(results.querySelectorAll<HTMLDetailsElement>('.workout-card[open]'), card => card.dataset.programKey))
+    const open = new Map(Array.from(results.querySelectorAll<HTMLDetailsElement>('.workout-card[open]'), card => [card.dataset.programKey, card.dataset.openedAt]))
     results.replaceChildren()
     for (const program of matches) {
       const card = createProgramCard(program, actions)
       card.dataset.programKey = `local:${program.id}`
+      const openedAt = open.get(card.dataset.programKey)
+      if (openedAt) card.dataset.openedAt = openedAt
       ;(card as HTMLDetailsElement).open = open.has(card.dataset.programKey)
       results.append(card)
     }

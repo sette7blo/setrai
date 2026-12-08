@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { focusFromPath, nextTucked, TOP_ZONE } from '../../src/client/coach/fab-scroll.js'
+import { latestProgram } from '../../src/client/coach/page-focus.js'
 import { createPendingWakeLock, elapsedLabel } from '../../src/client/coach/waiting.js'
 
 test('scrolling down past the top tucks the coach button, up brings it back', () => {
@@ -16,6 +17,15 @@ test('the coach knows the exercise or workout it was opened from', () => {
   assert.deepEqual(focusFromPath('/sessions/7'), { kind: 'session', id: 7 })
   assert.equal(focusFromPath('/exercises/12/edit'), null)
   assert.equal(focusFromPath('/today'), null)
+})
+
+test('on the program library the coach takes the program card opened last', () => {
+  const push = { id: 3, name: 'Push', openedAt: 100 }
+  const legs = { id: 5, name: 'Legs', openedAt: 250 }
+  assert.deepEqual(latestProgram([push, legs]), legs)
+  assert.deepEqual(latestProgram([legs, push]), legs)
+  assert.equal(latestProgram([]), null)
+  assert.equal(latestProgram([{ id: Number.NaN, name: 'Broken', openedAt: 900 }]), null)
 })
 
 test('the coach wait shows minutes and seconds', () => {

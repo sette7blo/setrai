@@ -223,7 +223,8 @@ this section requires it.
   exercise image store and the profile, recovery, sessions, statistics,
   exercises, programs and Quick Workout services.
 - Spec: instruction.md 6.1, 18.1.
-- Endpoints: `POST /api/coach/ask` (`{ messages, focus }` -> `{ reply, plan?,
+- Endpoints: `POST /api/coach/ask` (`{ messages, focus }`, focus `{ kind:
+  'exercise' | 'session' | 'program', id }`, -> `{ reply, plan?,
   actions? }`), `/review`, `/draft` (`{ request, scope, durationMinutes,
   programId? }` -> `{ draft }`; `scope: 'replace'` revises a saved program),
   `/save` (`{ draft, pictures }` -> `201 { scope, program, session? }`),
@@ -237,6 +238,10 @@ this section requires it.
   removes the exercises if a later step fails); `pictures.js` with the style
   guide and `references/`.
 - Client files: `button.ts` and `fab-scroll.ts` (the floating button),
+  `page-focus.ts` (what the coach was opened from: the exercise or finished
+  workout by address, else the program card expanded last, which program
+  cards mark with `data-coach-program`, `data-coach-name` and
+  `data-opened-at`),
   `sheet.ts`, `chat-view.ts`, `plan-view.ts` (planning and draft review),
   `waiting.ts` (keep-awake and the waiting timer), `picture-maker.ts` (used by
   the exercise editor when `aiImage` is on), `api.ts`, `styles.css`.

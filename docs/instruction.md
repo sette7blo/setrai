@@ -744,8 +744,9 @@ with four starting points:
   as plain sets. A fix keeps the program's length unless the change asks for
   another: the coach is given the current length (the program cards'
   estimate), a draft more than a quarter off is drafted once more, and the
-  draft shows both lengths ("About 30 min, now about 35 min"). Opened from an exercise or a
-  finished workout, that one is included and the questions start from it. The
+  draft shows both lengths ("About 30 min, now about 35 min"). Opened from an exercise, a
+  finished workout, or the program library with a program card expanded (the
+  one expanded last), that one is included and the questions start from it. The
   conversation lasts while the page is open. The coach cannot save anything
   from the conversation and never says it did: when the user asks for a
   workout or a program, its answer carries a **Draft it** button that opens
