@@ -239,7 +239,8 @@ this section requires it.
   guide and `references/`.
 - Client files: `button.ts` and `fab-scroll.ts` (the floating button),
   `page-focus.ts` (what the coach was opened from: the exercise or finished
-  workout by address, else the program card expanded last, which program
+  workout named by the address once the page shows it (`chooseFocus`, pure),
+  else the program card expanded last, which program
   cards mark with `data-coach-program`, `data-coach-name` and
   `data-opened-at`),
   `sheet.ts`, `chat-view.ts`, `plan-view.ts` (planning and draft review),
