@@ -1,434 +1,168 @@
 # Setrai Architecture
 
-## 1. Purpose
-
-This document defines the technical architecture of Setrai.
-
-Setrai is a self-hosted fitness application designed around:
-
-- a server-side application;
-- SQLite as the canonical data store;
-- a browser/PWA client;
-- optional AI capabilities;
-- strict module boundaries so coding agents can work on small parts of the repository without loading unrelated code.
-
-This document defines how the system is organized and which parts of the code are allowed to depend on which other parts.
-
-`docs/instruction.md` defines product behavior.
-
-`docs/modules.md` defines ownership and file locations.
-
-This document defines the architectural boundaries that implementations must follow.
+The technical boundaries code must follow. `docs/instruction.md` says what the
+product does, `docs/modules.md` where each behavior lives, `docs/security.md`
+how secrets and untrusted input are handled, `docs/configuration.md` which
+settings exist. Durable rationale goes in `docs/decisions/`.
 
 ---
 
-## 2. Core architectural principles
-
-### 2.1 Self-hosted first
-
-Setrai is designed to run as a self-hosted application.
-
-The default deployment model is:
+## 1. Shape of the system
 
 ```text
-Browser / PWA
-      ↓
-Setrai server
-      ↓
-SQLite
+Browser / PWA  ->  HTTP API  ->  Setrai server (Node.js)  ->  SQLite
+                                        |
+                                        +-> AI provider (optional)
 ```
 
-Setrai must not require:
-
-- a Setrai-operated cloud account;
-- a third-party identity provider;
-- an external application backend.
-
-Optional integrations may use public infrastructure configured by the operator.
-
-### 2.2 Server is authoritative
-
-The Setrai server is the canonical application backend.
-
-SQLite is the source of truth for application data such as:
-
-- exercises;
-- programs;
-- program exercises;
-- workout sessions;
-- logged sets;
-- statistics inputs;
-- body-weight history;
-- settings and application state.
-
-The browser must not become an independent source of truth for core application data.
-
-Client-side caching may be used for performance or offline behavior later, but it must not replace the canonical server data model unless explicitly specified.
-
-### 2.3 Core training features must not depend on optional integrations
-
-The following must work when all optional integrations are disabled:
-
-- exercise library;
-- program creation and editing;
-- workout sessions;
-- set logging;
-- rest timers;
-- statistics;
-- recovery calculations;
-- body-weight tracking;
-- local profile/preferences;
-- backup and restore;
-- normal self-hosted operation.
-
-The core application must not require:
-
-- AI.
-
-Optional capabilities must enhance Setrai rather than define its basic operation.
-
-### 2.4 Optional capabilities are enabled by configuration
-
-Optional modules are controlled through environment configuration.
-
-Examples:
-
-
-Capabilities are evaluated when Setrai starts.
-
-Changing deployment configuration may require restarting Setrai.
-
-The browser should not inspect environment variables directly.
-
-Instead, the server exposes safe capability information to the client.
-
-Example:
-
-```json
-{
-  "ai": true
-}
-```
-
-### 2.5 Secrets remain server-side
-
-The browser must never receive server secrets.
-
-This includes, but is not limited to:
-
-- API keys;
-- backend authentication secrets;
-- internal signing material.
-
-Secrets must never be exposed through:
-
-- API responses;
-- browser JavaScript;
-- logs;
-- errors;
-- debug output;
-- telemetry;
-- generated client bundles.
+- Self-hosted: no Setrai-operated cloud, account or identity provider.
+- The server is authoritative. SQLite holds every exercise, program, session,
+  set, body weight and setting; the browser keeps only view state and a few
+  device preferences (theme, live image size).
+- Core training (library, programs, sessions, rest timer, statistics,
+  recovery, Quick Workout, body weight, backup) works with AI off.
 
 ---
 
-## 3. Repository structure
-
-The expected high-level structure is:
-
-
-The exact implementation may evolve, but new structure must preserve the ownership and dependency rules in this document.
-
----
-
-## 4. Server architecture
-
-The server is divided into feature modules.
-
-Each feature should own its own business logic.
-
-Example:
+## 2. Repository layout
 
 ```text
-src/server/exercises/
-src/server/programs/
-src/server/sessions/
-src/server/statistics/
-```
-
-Feature modules should normally contain small focused files such as:
-
-```text
-routes.ts
-service.ts
-types.ts
-```
-
-Additional files should be named after the specific behavior they own.
-
-Avoid generic files that accumulate unrelated logic.
-
-Bad:
-
-```text
-utils.ts
-helpers.ts
-misc.ts
-common.ts
-manager.ts
-```
-
-Preferred:
-
-```text
-exercise-filter.ts
-session-summary.ts
-program-validator.ts
-wallet-send.ts
+src/server/         Node.js server, JavaScript
+  index.js          composition: config, database, services, routes, startup
+  config/ db/ shared/   infrastructure
+  <feature>/        one directory per feature (see docs/modules.md)
+src/client/         TypeScript web app, built by Vite into dist/client
+  app/ shared/ <feature>/
+src/shared/         JSON data used by server and client (taxonomy, goals)
+public/             static assets, all public
+scripts/ tests/ deploy/ docs/
 ```
 
 ---
 
-## 5. Database architecture
+## 3. Server
 
-### 5.1 SQLite is canonical
-
-SQLite is the canonical persistent store for Setrai.
-
-The database layer lives under:
-
-```text
-src/server/db/
-```
-
-Recommended structure:
-
-```text
-src/server/db/
-├── connection.ts
-├── schema.ts
-├── migrations.ts
-└── repositories/
-    ├── exercises.ts
-    ├── programs.ts
-    ├── sessions.ts
-    ├── body.ts
-    └── settings.ts
-```
-
-### 5.2 Database access through repositories
-
-Feature modules must not execute arbitrary SQL directly.
-
-Database access must go through repository modules.
-
-Example:
-
-```ts
-exerciseRepository.getById(id)
-programRepository.getById(id)
-sessionRepository.getRecent(limit)
-```
-
-This keeps SQL ownership centralized and prevents database details from spreading through the application.
-
-### 5.3 Repositories contain persistence logic, not product behavior
-
-Repositories should contain:
-
-- queries;
-- inserts;
-- updates;
-- deletes;
-- persistence mapping.
-
-Repositories should not contain:
-
-- UI logic;
-- AI prompts;
-- business rules unrelated to persistence.
-
-Business behavior belongs in feature services.
+- `src/server/index.js` loads the config, opens the database (migrations and
+  seeds run there), creates every service and route, then listens. The API key
+  check and the cross-site write check run on every `/api/` request before any
+  feature route. On `SIGINT`/`SIGTERM` it closes the HTTP server, then the
+  database.
+- Each feature directory has `routes.js` (parse and validate the request, call
+  the service, send the response) and `service.js` (the behavior and the
+  feature's public contract), plus files named after what they do
+  (`progression.js`, `muscle-map.js`). Business logic does not live in routes.
+- Expected errors carry a status (`400`, `404`, `409`, `413`, `415`, `503`);
+  anything else is a `500` with no details (`docs/security.md` section 9).
+  An AI failure never touches training data.
 
 ---
 
-## 6. Feature service boundaries
+## 4. Database
 
-Each feature should expose a small service contract.
-
-For example:
-
-```ts
-exerciseService.getExercise(id)
-exerciseService.searchExercises(query)
-```
-
-```ts
-programService.getProgram(id)
-programService.createProgram(input)
-```
-
-```ts
-sessionService.startSession(programId)
-sessionService.logSet(input)
-sessionService.finishSession(sessionId)
-```
-
-Other features should use these contracts instead of importing internal implementation files.
+- SQLite through the built-in `node:sqlite`; no ORM, raw SQL.
+- All SQL lives in `src/server/db/repositories/`. A repository is imported only
+  by its owning feature (enforced); other features call that feature's service.
+- Repositories hold queries and mapping, not product rules.
+- Schema changes are new numbered migrations in `migrations.js`; existing ones
+  never change. Migrations keep entity IDs, local edits and history.
+- Bundled exercises and workouts come from versioned seeds
+  (`docs/modules.md` section 2).
 
 ---
 
-## 7. Cross-feature dependency rules
+## 5. Feature boundaries
 
-Features must not freely import from each other's internals.
-
-For example, the Quick Workout feature uses the program service contract to
-create a local program instead of importing program SQL internals.
-
-Likewise, AI may need session history.
-
-Allowed:
+A server feature may import another feature's `service.js` only when the
+dependency is allowed in `scripts/check-architecture.mjs`
+(`ALLOWED_SERVER_FEATURE_IMPORTS`); the same lists are in each
+`docs/modules.md` entry. The AI provider and the coach import no feature:
+`index.js` passes them the services they use.
 
 ```text
-ai
-  ↓
-session service
-  ↓
-session repository
+programs      -> exercises
+sessions      -> programs, exercises, profile
+statistics    -> sessions, exercises, body, profile
+recovery      -> sessions, exercises
+quick-workout -> recovery, exercises, profile, programs, sessions
+exercises, body, profile, backup, auth, ai, coach -> none
 ```
 
-Not allowed:
-
-```text
-ai
-  ↓
-session repository internal implementation
-```
-
-Cross-feature access should happen through explicit service contracts.
+Adding a dependency means changing the checker and `docs/modules.md` in the
+same pull request. Circular dependencies are not allowed.
 
 ---
 
-## 8. Client architecture
+## 6. Client
 
-The browser client is organized by feature.
-
-Expected structure:
-
-```text
-src/client/
-├── app/
-├── exercises/
-├── workouts/
-├── statistics/
-├── recovery/
-├── profile/
-├── quick-workout/
-└── shared/
-```
-
-Feature-specific UI and logic must remain in the owning feature.
-
-For example:
-
-```text
-src/client/exercises/
-```
-
-owns:
-
-- exercise library UI;
-- exercise cards;
-- exercise filters;
-- favorites UI;
-- exercise detail views.
-
-It should not own:
-
-- workout runner logic;
+- One directory per feature under `src/client/`; `app/` is the shell (routing,
+  navigation, Today) and `shared/` holds genuinely shared UI and the API client.
+- Each feature talks to the server through its own `api.ts`. The client never
+  imports server code and never sees a secret.
+- Figures (statistics, readiness, progression targets) come from the API; the
+  client formats them and never recomputes them.
+- Design tokens live only in `app/styles/tokens.css`.
 
 ---
 
-## 9. Client/server boundary
+## 7. Capabilities
 
-The client communicates with the server through HTTP APIs.
-
-The server owns:
-
-- persistence;
-- secrets;
-- external integration credentials;
-- AI provider credentials;
-- privileged business logic.
-
-The client owns:
-
-- rendering;
-- user interaction;
-- local view state;
-- navigation;
-- presentation formatting.
-
-The client must not need direct access to secrets or low-level integration libraries.
+`GET /api/capabilities` returns `{ ai, aiImage }`, computed from the config at
+startup (`docs/configuration.md` section 3). The client shows AI surfaces only
+when they are true; the server enforces the same rule on every AI route.
 
 ---
 
-## 10. Capability system
+## 8. AI
 
-Optional integrations are exposed to the client as capabilities.
-
-The client should consume a safe endpoint such as:
-
-```text
-GET /api/capabilities
-```
-
-Example response:
-
-```json
-{
-  "ai": true
-}
-```
-
-The client uses capabilities to decide which UI surfaces to render.
-
-The `ai` capability controls coaching surfaces. Core navigation and local training
-data remain available in every mode.
-
-The client must not infer capabilities from unrelated conditions.
-
----
-
-## 11. AI architecture
-
-AI is an optional server-side capability, split in two:
+AI is optional and server-side, split in two:
 
 ```text
 src/server/ai/      the provider: an OpenAI-compatible client and service,
                     no prompts, no data, no feature imports
-AI features         the coach and exercise pictures: build the prompts, read
-                    training data through service contracts, validate the
-                    answer, and write only through the owning services
+src/server/coach/   the AI features (coach, exercise pictures): build the
+                    prompts, read training data through the services passed
+                    in, check the answer, and write only through the owning
+                    services when the user saves
 ```
 
-The AI module must not own canonical training data. One protocol (OpenAI
-chat completions and images) covers hosted providers and a local Ollama, so
-there is no per-provider adapter.
+One protocol (OpenAI chat completions and images) covers hosted providers and
+a local Ollama, so there is no per-provider adapter. With `AI_ENABLED=false`
+nothing in this section runs.
 
-AI must remain optional.
+---
 
-Setrai must continue to function when:
+## 9. Recovery
 
-```env
-AI_ENABLED=false
-```
+Recovery is deterministic and AI-free. It reads completed sessions and exercise
+muscles through their services, works from elapsed hours (not calendar days),
+and returns per-group state plus the overall `readiness`. Quick Workout and the
+coach consume it; nothing recomputes it.
+
+---
+
+## 10. Statistics
+
+Statistics are deterministic and read-only. They read sessions, exercises, body
+weight and the profile through their services, over all history, and return
+every figure a client shows.
+
+---
+
+## 11. Module size and naming
+
+- Handwritten source files: prefer 100-300 lines; 400 is the limit (enforced;
+  350 warns). A file already over it may shrink, never grow; a material change
+  to one should split it. Data files (seeds, JSON) are exempt.
+- No generic files: `utils`, `helpers`, `misc`, `common` are refused. Name a
+  file after what it does.
+- `shared/` takes code with at least two real consumers and a stable job, not
+  code that merely happens to be used twice.
 
 ---
 
 ## 12. API keys
 
-`src/server/auth/` owns API keys for other apps (the Omarchy plugin first).
+`src/server/auth/` owns API keys for other apps (such as the Omarchy plugin).
 A key is `setrai_` plus 43 base64url characters, created in Settings, shown
 once, and stored only as a SHA-256 hash with a short visible prefix. Every key
 currently has the `admin` scope: full read and write access to the API.
@@ -465,58 +199,7 @@ user's browser (`src/server/shared/http.js`):
 
 ---
 
-## 15. Recovery architecture
-
-Recovery is a core training feature.
-
-Expected location:
-
-```text
-src/server/recovery/
-```
-
-Recovery calculations should consume training history through session services or documented data contracts.
-
-Recovery should not depend on AI.
-
-AI may consume recovery output, but recovery logic must remain deterministic and available when AI is disabled.
-
-Example:
-
-```text
-sessions
-   ↓
-recovery calculation
-   ↓
-recovery state
-   ↓
-AI coach optional
-```
-
----
-
-## 16. Statistics architecture
-
-Statistics are derived from canonical workout data.
-
-Expected location:
-
-```text
-src/server/statistics/
-```
-
-Statistics should consume documented data from:
-
-- sessions;
-- logged sets;
-- exercises;
-- body-weight history.
-
-Statistics should not modify training data.
-
-The statistics module is read-oriented.
-
-### Day and week boundaries
+## 13. Day and week boundaries
 
 Decision (issue #53): the profile's `timeZone` (an IANA name such as
 `Europe/Berlin`) defines which calendar day and Monday-based week a workout
@@ -537,380 +220,23 @@ the database; only the bucketing uses the zone.
 
 ---
 
-## 17. Module size policy
+## 14. Tests and enforcement
 
-Setrai is intentionally optimized for maintenance by AI coding agents.
-
-Source modules should remain small enough that an agent can understand the owning feature without loading large unrelated files.
-
-### Preferred size
-
-Prefer:
-
-```text
-100–300 lines
-```
-
-for handwritten source files.
-
-### Normal maximum
-
-The normal maximum is:
-
-```text
-400 lines
-```
-
-for handwritten source files.
-
-### Existing oversized files
-
-If an existing file exceeds the normal maximum:
-
-- it may shrink;
-- it may remain stable temporarily;
-- it must not grow without an explicit architectural reason.
-
-When an oversized file is materially changed, splitting it should be considered part of the work.
-
-### Exemptions
-
-Reasonable exemptions include:
-
-- generated files;
-- generated schemas;
-- fixtures;
-- vendored code;
-- compiled assets;
-- data files.
-
-Exemptions must not be used to hide ordinary application logic.
+- Server tests (`node --test`) live in `tests/`, client tests in
+  `tests/client/`; a test loads the smallest set of modules it can, uses a
+  temporary database, and never calls a paid AI API (fake providers only).
+- `npm run check` runs `scripts/check-architecture.mjs`, the server and client
+  tests and the build. The checker enforces: file size, generic file names,
+  client never importing server code and server never importing client code,
+  allowed cross-feature imports, repository ownership, no server secret names
+  in client code, files inside a feature directory, and the required docs.
+- `npm run test:docker` is an isolated Compose smoke test of an image.
 
 ---
 
-## 18. Import discipline
-
-Modules should have small dependency surfaces.
-
-A feature should normally be understandable by reading:
-
-1. its own directory;
-2. documented shared contracts;
-3. explicitly listed dependencies in `docs/modules.md`.
-
-Avoid broad dependency graphs.
-
-A feature should not require scanning the entire repository to understand its behavior.
-
----
-
-## 19. Shared code
-
-Shared code lives under:
-
-```text
-src/client/shared/
-```
-
-and, if needed:
-
-```text
-src/server/shared/
-```
-
-Shared modules must contain genuinely cross-cutting behavior.
-
-Do not move code into `shared` merely because two files use it.
-
-A shared abstraction should normally have:
-
-- at least two real consumers;
-- a stable responsibility;
-- a specific name.
-
-Avoid shared junk drawers.
-
----
-
-## 20. Routing
-
-Server route handlers should remain thin.
-
-A route should generally:
-
-1. validate the request;
-2. call the owning service;
-3. serialize the response;
-4. map expected errors to HTTP responses.
-
-Business logic should not live directly inside route handlers.
-
-Example:
-
-```text
-HTTP request
-    ↓
-route
-    ↓
-service
-    ↓
-repository / integration
-```
-
----
-
-## 21. Error handling
-
-Errors should be classified at feature boundaries.
-
-Internal secrets must never be included in errors returned to clients.
-
-Errors should be useful without exposing:
-
-- private keys;
-- seeds;
-- API tokens;
-- provider credentials;
-- raw environment configuration.
-
-Integration failures should not corrupt core Setrai data.
-
-For example, an AI-provider failure returns a safe error while local programs,
-sessions, and statistics remain available.
-
----
-
-## 22. External services
-
-External services must be isolated behind adapters.
-
-Examples include:
-
-- AI providers;
-- image hosts;
-- future integrations.
-
-Core modules should not depend directly on third-party SDK details when an internal interface can isolate them.
-
-This makes providers replaceable and reduces agent context requirements.
-
----
-
-## 23. Startup lifecycle
-
-Setrai should perform startup in a predictable order.
-
-Conceptually:
-
-```text
-1. load environment
-2. validate core configuration
-3. open SQLite
-4. run migrations
-5. initialize core services
-6. evaluate capabilities
-7. initialize enabled optional integrations
-8. start HTTP server
-```
-
-Optional integration failure should be handled deliberately.
-
-Where safe, Setrai may start with the affected capability unavailable rather than making the entire core application unusable.
-
-Security-sensitive configuration errors may require startup failure.
-
----
-
-## 24. Shutdown lifecycle
-
-Setrai should cleanly close:
-
-- HTTP server;
-- SQLite connection;
-- AI/provider resources when applicable.
-
-Feature modules that allocate persistent resources should expose explicit lifecycle methods where appropriate.
-
----
-
-## 25. Configuration ownership
-
-Environment parsing belongs under:
-
-```text
-src/server/config/
-```
-
-Feature modules should receive validated configuration rather than parsing raw environment variables throughout the codebase.
-
-Preferred:
-
-```ts
-const config = loadConfig()
-```
-
-Then:
-
-
-Avoid widespread direct access such as:
-
-inside unrelated modules.
-
----
-
-## 26. Tests
-
-Tests should mirror module ownership.
-
-Example:
-
-
-Core business logic should be testable without starting the entire application.
-
-Optional integrations should use mocks/fakes where practical.
-
-Tests must not accidentally:
-
-- call paid AI APIs;
-- modify production data.
-
----
-
-## 27. Architecture enforcement
-
-Setrai should include:
-
-```text
-scripts/check-architecture.mjs
-```
-
-The checker should gradually enforce architectural rules such as:
-
-- normal source file size limits;
-- forbidden cross-feature imports;
-- forbidden generic junk-drawer filenames;
-- documented module ownership;
-- allowed dependency directions;
-- no client imports from server code.
-
-The checker should be part of:
-
-```bash
-npm run check
-```
-
-Example:
-
-```json
-{
-  "scripts": {
-    "arch": "node scripts/check-architecture.mjs",
-    "test": "…",
-    "build": "…",
-    "check": "npm run arch && npm test && npm run build"
-  }
-}
-```
-
-The exact implementation may evolve, but architectural checks must remain part of normal development.
-
----
-
-## 28. Documentation ownership
-
-Documentation has distinct responsibilities.
-
-### `docs/instruction.md`
-
-Authoritative product behavior.
-
-Answers:
-
-- What does Setrai do?
-- What should users see?
-- How should features behave?
-
-### `docs/architecture.md`
-
-Technical boundaries.
-
-Answers:
-
-- Where should logic live?
-- Which modules may depend on which?
-- What is client-side versus server-side?
-
-### `docs/modules.md`
-
-Repository navigation and ownership.
-
-Answers:
-
-- Which files own this behavior?
-- Which dependencies are relevant?
-- What should an agent read?
-
-### `docs/security.md`
-
-Security model.
-
-Answers:
-
-- How are secrets handled?
-- What can reach the browser?
-- What are the trust boundaries?
-
-### `docs/configuration.md`
-
-Environment configuration.
-
-Answers:
-
-- Which `.env` variables exist?
-- What do they enable?
-- Which require restart?
-
-### `docs/decisions/`
-
-Durable architectural rationale.
-
-Use these for important decisions that future maintainers may otherwise reverse accidentally.
-
----
-
-## 29. Architecture change rule
-
-Do not silently violate an architectural boundary because doing so is convenient for one feature.
-
-If a requested feature genuinely requires changing the architecture:
-
-1. identify the affected boundary;
-2. update this document;
-3. update `docs/modules.md`;
-4. add or update a decision record when appropriate;
-5. update architecture checks if enforcement changes;
-6. implement the feature.
-
-Architecture should evolve deliberately rather than through accidental coupling.
-
----
-
-## 30. Primary design goal
-
-A coding agent working on a normal Setrai task should not need to load the entire repository.
-
-A well-scoped task should usually require:
-
-```text
-AGENTS.md
-+
-relevant instruction.md section
-+
-relevant modules.md entry
-+
-owning feature directory
-+
-explicit dependency contracts
-```
-
-If routine tasks consistently require reading large unrelated areas of the repository, the architecture should be treated as degraded and refactored.
+## 15. Changing the architecture
+
+Do not bend a boundary for one feature. When a change really needs a new
+boundary or dependency: update this file and `docs/modules.md`, update the
+checker if enforcement changes, add a decision record when the reason should
+outlive the pull request, then implement it.
