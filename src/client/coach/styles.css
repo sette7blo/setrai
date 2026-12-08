@@ -11,10 +11,10 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  color: var(--color-on-accent);
-  background: var(--color-accent-fill);
-  /* A ring of page colour keeps it apart from an ember button underneath. */
-  box-shadow: 0 0 0 4px var(--color-bg), 0 8px 20px color-mix(in srgb, var(--color-accent-fill) 35%, transparent);
+  color: var(--color-accent);
+  background: var(--color-text);
+  /* A ring of page colour keeps it apart from a button underneath. */
+  box-shadow: 0 0 0 4px var(--color-bg), 0 6px 18px rgba(20, 18, 16, 0.28);
   cursor: pointer;
   transition: transform var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out);
 }
@@ -46,8 +46,8 @@ html[data-section="/today"] .app-frame:has(.now-training:not([hidden])) .coach-f
 .coach-sheet__footer > * { flex: 1; }
 
 .coach-start { display: grid; gap: 10px; }
-/* The coach as a character: an ember whistle, beside each answer and above the greeting. */
-.coach-avatar { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--color-on-accent); background: var(--color-accent-fill); }
+/* The coach as a character: an ember dumbbell on ink, beside each answer and above the greeting. */
+.coach-avatar { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--color-accent); background: var(--color-text); }
 .coach-avatar svg { width: 18px; height: 18px; }
 .coach-avatar--large { width: 64px; height: 64px; }
 .coach-avatar--large svg { width: 32px; height: 32px; }

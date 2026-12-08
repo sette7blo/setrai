@@ -724,8 +724,8 @@ With `ai` available, a floating Coach button shows on every page, bottom right
 above the navigation (and above the Resume bar when a workout is in progress).
 It is hidden in the live workout. On phones it slides away while scrolling
 down a page or typing in a field, and returns on scrolling up. The coach has
-one face: an ember whistle avatar, on the button (ember, with a ring of page
-colour so it stands apart from an ember button under it), above the greeting
+one face: an ember dumbbell on an ink circle (light in dark mode), on the button
+(with a ring of page colour so it stands apart from a button under it), above the greeting
 "What are we training today?" with a line saying what it is looking at, and
 beside every answer. The button opens a sheet with four starting points,
 their icons on ember tiles:

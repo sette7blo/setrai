@@ -1,4 +1,4 @@
-import { Whistle } from 'lucide'
+import { Dumbbell } from 'lucide'
 import { iconElement } from '../app/navigation.js'
 import { nextTucked } from './fab-scroll.js'
 import { pageFocus } from './page-focus.js'
@@ -17,7 +17,7 @@ export function createCoachButton(): CoachButton {
   button.type = 'button'
   button.className = 'coach-fab'
   button.setAttribute('aria-label', 'Ask coach')
-  button.append(iconElement(Whistle))
+  button.append(iconElement(Dumbbell))
   let path = window.location.pathname
   button.addEventListener('click', () => {
     const { focus, label } = pageFocus(path)

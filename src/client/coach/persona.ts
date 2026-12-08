@@ -1,6 +1,6 @@
 // The coach as a character: its avatar, greeting and the questions an empty
 // chat offers. The text is pure, so it is tested without a page.
-import { Whistle } from 'lucide'
+import { Dumbbell } from 'lucide'
 import { iconElement } from '../app/navigation.js'
 import type { CoachFocus } from './api.js'
 
@@ -12,7 +12,7 @@ export function coachAvatar(size: 'small' | 'large' = 'small'): HTMLElement {
   const avatar = document.createElement('span')
   avatar.className = `coach-avatar${size === 'large' ? ' coach-avatar--large' : ''}`
   avatar.setAttribute('aria-hidden', 'true')
-  avatar.append(iconElement(Whistle))
+  avatar.append(iconElement(Dumbbell))
   return avatar
 }
 
