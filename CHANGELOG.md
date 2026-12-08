@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.15.1] — 2026-12-08
+
 - The coach has a face: an ember dumbbell on its ink button, a greeting, ember choice tiles and an avatar beside its answers. An empty chat offers three starter questions that fit the page you are on, New chat starts over, and while it works it says it is reading your training.
 
 ## [v0.15.0] — 2026-12-08
