@@ -457,7 +457,6 @@ function checkDangerousClientSecretNames(filePath, content) {
   }
 
   const forbiddenPatterns = [
-    /\bSETRAI_AUTH_PASSWORD\b/,
     /\bAI_API_KEY\b/
   ]
 

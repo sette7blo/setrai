@@ -7,7 +7,7 @@ const ai = (values) => ({ ai: { enabled: true, baseUrl: 'http://ai.test/v1', api
 
 test('capabilities expose only supported optional integrations', () => {
   const config = loadConfig()
-  assert.deepEqual(Object.keys(config).sort(), ['ai', 'auth', 'server'])
+  assert.deepEqual(Object.keys(config).sort(), ['ai', 'server'])
   assert.deepEqual(Object.keys(getCapabilities(config)).sort(), ['ai', 'aiImage'])
 })
 
