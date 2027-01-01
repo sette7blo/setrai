@@ -28,7 +28,7 @@ issue, one PR, squash-merged with `Closes #N`. `[Unreleased]` in
 
 ## Where we are
 
-**Released:** up to `v0.14.2` (see the table below and `CHANGELOG.md`). Each
+**Released:** up to `v0.15.1` (see the table below and `CHANGELOG.md`). Each
 tag publishes a GitHub Release and versioned Docker Hub images.
 
 **Next:** nothing scheduled. The `setrai-omarchy` plugin drops its agent coach
@@ -48,6 +48,7 @@ no change for that.
 | `v0.12.0` | Progression targets from the server, set ratings, deleting a workout | released |
 | `v0.13.0` | Optional AI: the coach, Make picture, Platai-style AI settings | released |
 | `v0.14.0` - `v0.14.2` | Coach reasoning effort and timeout, objective program reviews, waiting state; display fixes; unused auth settings removed | released |
+| `v0.15.0` - `v0.15.1` | The coach follows the program card that is open; its avatar, greeting and starter questions | released |
 
 ## Standing constraints
 
